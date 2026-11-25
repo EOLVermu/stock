@@ -150,6 +150,7 @@ a.btn{text-decoration:none;display:inline-block}
 .lin input{width:64px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 6px;text-align:center;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
 .lin .eur{width:64px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
 .lin.cero{opacity:.55}
+.aviso-conf{margin:10px 14px 0;border-color:var(--brand);font-weight:600}
 .lin .quitar{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
 .lin .quitar:active{background:var(--line)}
 .prov-pie{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 12px;align-items:center}
@@ -630,6 +631,10 @@ async function guardarObs(){
   try { S.datos = await server('guardarObservaciones', S.obsBorrador); S.obsBorrador = undefined; toast('Observaciones guardadas'); setSync(''); return true; }
   catch(e){ toast('No se guardaron las observaciones: ' + e.message); setSync(''); return false; }
 }
+/* Pedidos copiados o enviados (WhatsApp/email) que aún no se han confirmado en la app */
+const enviado = prov => !!(S.enviados && S.enviados[prov]);
+function marcarEnviado(prov){ if (!S.enviados) S.enviados = {}; S.enviados[prov] = true; S.confirmar = prov; }
+const sinConfirmar = () => Object.keys(S.enviados || {}).filter(pv => productosActivos().some(p => p.proveedor === pv && aPedir(p) > 0));
 function tarjetaProveedor(prov, ps){
   const P = provPorNombre(prov);
   const otros = productosActivos().filter(p => p.proveedor === prov && !ps.includes(p));
@@ -661,10 +666,11 @@ function tarjetaProveedor(prov, ps){
       </div>`; }).join('')}
     ${otros.length ? `<div class="anadir"><select data-anadir aria-label="Añadir producto de ${esc(prov)}"><option value="">+ Añadir otro producto de ${esc(prov)}</option>${otros.map(o => `<option value="${esc(o.id)}">${esc(o.nombre)}</option>`).join('')}</select></div>` : ''}
     ${bajoMinimo ? `<div class="aviso" style="margin:10px 14px 0">No llega al pedido mínimo de ${eur(P.pedidoMinimo)}.</div>` : ''}
+    ${lineas.length && enviado(prov) ? `<div class="aviso aviso-conf">¿Ya lo has enviado? Pulsa <b>«Confirmar pedido»</b> para que pase a Recepción. Si no lo confirmas, la app no sabe que está pedido.</div>` : ''}
     <div class="prov-pie">
       ${lineas.length ? `
-        ${wa ? `<a class="btn peq" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
-        ${mail ? `<a class="btn peq sec" href="${mail}" target="_blank" rel="noopener">Email</a>` : ''}
+        ${wa ? `<a class="btn peq" href="${wa}" target="_blank" rel="noopener" data-enviar>WhatsApp</a>` : ''}
+        ${mail ? `<a class="btn peq sec" href="${mail}" target="_blank" rel="noopener" data-enviar>Email</a>` : ''}
         <button type="button" class="btn peq sec" data-copiar>Copiar pedido</button>
         ${conf ? `<button type="button" class="btn peq" data-hecho="si">Confirmar pedido</button><button type="button" class="btn peq sec" data-hecho="no">No</button>`
                : `<button type="button" class="btn peq sec" data-hecho="preguntar">Marcar como pedido</button>`}
@@ -747,6 +753,13 @@ function cambiosPendientes(){
     n: Object.keys(S.borrador).length, que: 'el recuento',
     guardar: async () => { await guardarRecuento(); return !Object.keys(S.borrador).length; },
     descartar: () => { S.borrador = {}; guardarBorrador(); } };
+  const pend = P === 'pedido' ? sinConfirmar() : [];
+  if (pend.length) return {
+    titulo: pend.length === 1 ? 'Pedido enviado sin confirmar' : 'Pedidos enviados sin confirmar',
+    texto: `Has copiado o enviado el pedido de ${pend.map(esc).join(', ')}, pero no está confirmado en la app: no pasará a Recepción.`,
+    btnNo: 'Salir sin confirmar', btnSi: pend.length === 1 ? 'Confirmar y salir' : 'Confirmar todos y salir',
+    guardar: async () => { for (const pv of pend) await marcarHecho(pv); return !sinConfirmar().length; },
+    descartar: () => { S.enviados = {}; } };
   const obsSucia = P === 'pedido' && S.obsBorrador !== undefined && S.obsBorrador.trim() !== obsGuardada().trim();
   if (P === 'pedido' && (Object.keys(S.cantidades).length || obsSucia)) return {
     n: Object.keys(S.cantidades).length, que: Object.keys(S.cantidades).length ? 'las cantidades del pedido' : 'las observaciones',
@@ -770,9 +783,9 @@ function salirCon(seguir){
   const c = cambiosPendientes();
   if (!c) return seguir();
   S.salida = { c, seguir };
-  abrirHoja(`<h3>Tienes cambios sin guardar</h3>
-    <p>Has cambiado ${esc(c.que)}${c.n ? ` (${c.n} ${c.n === 1 ? 'producto' : 'productos'})` : ''} y no lo has guardado. ¿Quieres guardarlo antes de salir?</p>
-    <div class="botones"><button class="btn sec peq" type="button" data-cerrar>Seguir aquí</button><button class="btn peligro peq" type="button" data-salir="no">Salir sin guardar</button><button class="btn peq" type="button" data-salir="si">Guardar y salir</button></div>`);
+  abrirHoja(`<h3>${c.titulo || 'Tienes cambios sin guardar'}</h3>
+    <p>${c.texto || `Has cambiado ${esc(c.que)}${c.n ? ` (${c.n} ${c.n === 1 ? 'producto' : 'productos'})` : ''} y no lo has guardado. ¿Quieres guardarlo antes de salir?`}</p>
+    <div class="botones"><button class="btn sec peq" type="button" data-cerrar>Seguir aquí</button><button class="btn peligro peq" type="button" data-salir="no">${c.btnNo || 'Salir sin guardar'}</button><button class="btn peq" type="button" data-salir="si">${c.btnSi || 'Guardar y salir'}</button></div>`);
 }
 async function decidirSalida(guardar){
   const x = S.salida; S.salida = null; cerrarHoja();
@@ -1168,13 +1181,15 @@ document.addEventListener('click', async e => {
   if (prov && 'copiar' in t.dataset){
     const P = provPorNombre(prov.dataset.prov);
     const txt = mensajePedido(P, productosActivos().filter(p => p.proveedor === P.nombre && aPedir(p) > 0));
+    marcarEnviado(P.nombre); render();
     try { await navigator.clipboard.writeText(txt); toast('Pedido copiado'); }
     catch(err){ abrirHoja(`<h3>Copia el pedido</h3><textarea style="width:100%;min-height:200px" readonly>${esc(txt)}</textarea><div class="botones"><button class="btn peq" type="button" data-cerrar>Cerrar</button></div>`); }
     return;
   }
+  if (prov && 'enviar' in t.dataset){ marcarEnviado(prov.dataset.prov); render(); return; }   // el enlace se abre igualmente
   if (prov && t.dataset.hecho){
     if (t.dataset.hecho === 'preguntar'){ S.confirmar = prov.dataset.prov; render(); return; }
-    if (t.dataset.hecho === 'no'){ S.confirmar = ''; render(); return; }
+    if (t.dataset.hecho === 'no'){ S.confirmar = ''; if (S.enviados) delete S.enviados[prov.dataset.prov]; render(); return; }
     await marcarHecho(prov.dataset.prov); return;
   }
 });
@@ -1252,6 +1267,7 @@ async function marcarHecho_(prov){
     if (!items.length){ toast('No hay nada que pedir a ' + prov); S.confirmar = ''; setSync(''); render(); return; }
     S.datos = await server('marcarPedidoHecho', {proveedor: prov, via: P.canal || '', items});
     toast(`Pedido a ${prov} apuntado`);
+    if (S.enviados) delete S.enviados[prov];
   } catch(e){ toast('No se pudo guardar: ' + e.message); }
   S.confirmar = ''; setSync(''); if (S.datos) render();
 }
