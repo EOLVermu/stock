@@ -18,7 +18,8 @@ const HOJA = {
   CAJA: 'Caja',
   CONFIG: 'Config',
   MESAS: 'Mesas',
-  RESERVAS: 'Reservas'
+  RESERVAS: 'Reservas',
+  IMPRESIONES: 'Impresiones'
 };
 
 // Cabeceras que la app necesita. Si faltan en la hoja (por ejemplo, en una hoja
@@ -30,7 +31,8 @@ const CABECERAS = {
   Caja: ['Fecha', 'Efectivo (€)', 'Tarjeta (€)', 'Total (€)', 'Notas', 'Registrado por', 'Actualizado'],
   Mesas: ['ID', 'Zona', 'Mesa', 'Forma', 'X', 'Y', 'Ancho', 'Alto', 'Plazas', 'Exterior', 'Reservable', 'Activa'],
   Reservas: ['ID', 'Fecha', 'Turno', 'Hora', 'Personas', 'Preferencia', 'Nombre', 'Teléfono', 'Notas', 'Mesas', 'Estado',
-    'Creada por', 'Creada', 'Actualizado por', 'Actualizado']
+    'Creada por', 'Creada', 'Actualizado por', 'Actualizado'],
+  Impresiones: ['ID', 'Pedido', 'Pedido por', 'Reservas', 'Estado', 'Impreso']
 };
 // ID de la hoja de Google (lo que va entre /d/ y /edit en su dirección).
 // Solo hace falta si el script no está creado desde Extensiones > Apps Script de la propia hoja.
@@ -64,7 +66,8 @@ const API_ = {
   guardarProducto: (...a) => guardarProducto(...a),
   eliminarProducto: (...a) => eliminarProducto(...a), eliminarProveedor: (...a) => eliminarProveedor(...a),
   obtenerReservas: (...a) => obtenerReservas(...a), guardarReserva: (...a) => guardarReserva(...a),
-  asignarMesas: (...a) => asignarMesas(...a)
+  asignarMesas: (...a) => asignarMesas(...a),
+  enviarAImpresora: (...a) => enviarAImpresora(...a), tomarImpresiones: (...a) => tomarImpresiones(...a)
 };
 function doPost(e) {
   let out;
@@ -1072,5 +1075,65 @@ function asignarMesas(cred, asignaciones, rango) {
       sh.getRange(r._fila, cT + 1).setValue(new Date());
     });
     return reservasDe_(rango);
+  });
+}
+
+
+/* ---------- Impresora de tickets a distancia ----------
+ * El móvil no imprime: deja el trabajo en la pestaña Impresiones. El ordenador de la impresora
+ * tiene la app abierta en modo impresora (?impresora) y cada pocos segundos recoge lo pendiente.
+ * La caché evita leer la hoja en cada consulta cuando no hay nada. */
+const IMPRESORA_VIVA_MS = 90 * 1000;      // si no ha preguntado en este tiempo, está apagada o sin la ventana abierta
+const IMPRESION_CADUCA_H = 12;            // lo que lleve más de 12 horas sin imprimir ya no se imprime
+
+function impresoraConectada_() {
+  return Date.now() - Number(CacheService.getScriptCache().get('impresora_vista') || 0) < IMPRESORA_VIVA_MS;
+}
+
+/** Manda tickets de reservas a la impresora. opciones.soloSiConectada: si está apagada no apunta nada
+ *  (el ordenador que lo pide imprime él mismo). */
+function enviarAImpresora(cred, ids, opciones) {
+  const u = auth_(cred, 'reservas');
+  ids = (ids || []).map(txt_).filter(Boolean);
+  if (!ids.length) throw new Error('No hay reservas para imprimir.');
+  const conectada = impresoraConectada_();
+  if (opciones && opciones.soloSiConectada && !conectada) return { enviado: false, conectada: false };
+  return conBloqueo_(() => {
+    const sh = asegurar_(HOJA.IMPRESIONES);
+    const cab = cabeceras_(sh);
+    const fila = filaLibre_(sh, cab, 'ID');
+    escribirFila_(sh, cab, fila, { 'ID': 'I' + Date.now(), 'Pedido': new Date(), 'Pedido por': u.nombre,
+      'Reservas': ids.join(' '), 'Estado': 'Pendiente', 'Impreso': '' });
+    CacheService.getScriptCache().put('impresion_pendiente', '1', 21600);
+    return { enviado: true, conectada: conectada, tickets: ids.length };
+  });
+}
+
+/** Lo llama el ordenador de la impresora: devuelve lo pendiente y lo marca como impreso. */
+function tomarImpresiones(cred) {
+  auth_(cred, 'reservas');
+  const cache = CacheService.getScriptCache();
+  cache.put('impresora_vista', String(Date.now()), 21600);
+  if (cache.get('impresion_pendiente') === '0') return { trabajos: [] };
+  return conBloqueo_(() => {
+    const sh = asegurar_(HOJA.IMPRESIONES);
+    const cab = cabeceras_(sh);
+    const last = sh.getLastRow();
+    const filas = last < 2 ? [] : sh.getRange(2, 1, last - 1, cab.lista.length).getValues();
+    const ahora = new Date(), trabajos = [];
+    filas.forEach((f, i) => {
+      if (txt_(f[cab.idx['Estado']]) !== 'Pendiente') return;
+      const pedido = f[cab.idx['Pedido']] instanceof Date ? f[cab.idx['Pedido']] : new Date(f[cab.idx['Pedido']]);
+      const caducado = !isNaN(pedido) && ahora - pedido > IMPRESION_CADUCA_H * 3600 * 1000;
+      escribirFila_(sh, cab, i + 2, { 'Estado': caducado ? 'Caducado' : 'Impreso', 'Impreso': ahora });
+      if (!caducado) trabajos.push({ id: txt_(f[cab.idx['ID']]), pedidoPor: txt_(f[cab.idx['Pedido por']]),
+        ids: txt_(f[cab.idx['Reservas']]).split(/\s+/).filter(Boolean) });
+    });
+    cache.put('impresion_pendiente', '0', 21600);
+    if (!trabajos.length) return { trabajos: [] };
+    const todas = {};
+    reservasTodas_().forEach(r => { const c = Object.assign({}, r); delete c._fila; todas[c.id] = c; });
+    trabajos.forEach(t => { t.reservas = t.ids.map(id => todas[id]).filter(r => r && r.estado !== 'Cancelada' && r.mesas.length); delete t.ids; });
+    return { trabajos: trabajos.filter(t => t.reservas.length), mesas: mesas_() };
   });
 }

@@ -414,6 +414,8 @@ const ls = {
 try { localStorage.removeItem('eol_cred'); } catch(e){}
 const esAdmin = () => S.usuario && S.usuario.rol === 'Administrador';
 const puedeReservas = () => esAdmin() || !!(S.usuario && S.usuario.reservas);
+// Ordenador de la impresora: la app abierta con «?impresora» recoge e imprime los tickets que mandan los móviles
+const MODO_IMPRESORA = (() => { try { return new URLSearchParams(location.search).has('impresora'); } catch(e){ return false; } })();
 
 /* ===================== Servidor ===================== */
 // Dentro de Google se usa google.script.run. Si la pantalla está alojada en otra web,
@@ -442,7 +444,7 @@ async function server(fn, ...args){
   finally { if (escribe) desbloquear(); }
 }
 /* Pantalla bloqueada mientras se guarda: cubre todo, se ve a los 0,3 s y no deja tocar nada */
-const LECTURAS = new Set(['obtenerDatos', 'obtenerReservas']);
+const LECTURAS = new Set(['obtenerDatos', 'obtenerReservas', 'tomarImpresiones']);   // sin pantalla bloqueada
 let bloqueos = 0;
 function bloquear(txt){
   bloqueos++;
@@ -489,9 +491,9 @@ function hace(iso){
   return d.toLocaleDateString('es-ES', {day:'numeric', month:'short'});
 }
 const fecha = iso => iso ? new Date(iso).toLocaleDateString('es-ES', {day:'numeric', month:'short'}) : '';
-function toast(t){
+function toast(t, ms){
   const el = document.getElementById('toast'); el.textContent = t; el.hidden = false;
-  clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, 2600);
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, ms || 2600);
 }
 const productosActivos = () => S.datos.productos.filter(p => p.activo !== false && provActivo(p.proveedor));
 const provActivo = n => { const p = S.datos.proveedores.find(x => x.nombre === n); return !p || p.activo !== false; };
@@ -560,6 +562,7 @@ function render(){
   setTimeout(mirarArriba, 0);
   if (S.pantalla === 'entrar') return vistaEntrar(app);
   if (S.pantalla === 'inicio') return vistaInicio(app);
+  if (S.pantalla === 'impresora') return vistaImpresora(app);
   if (!S.datos) return;
   const sec = SECCIONES[S.pantalla];
   if (!sec || (sec.admin && !esAdmin()) || (sec.permiso === 'reservas' && !puedeReservas())){ S.pantalla = 'inicio'; return render(); }
@@ -611,7 +614,12 @@ async function tecla(t){
     const r = await llamar('entrar', { pin });
     L.enviando = false;
     S.cred = { nombre: r.usuario.nombre, pin };
-    S.usuario = r.usuario; S.datos = r.datos; S.borrador = ls.get(claveBorrador(), {}); S.pantalla = 'inicio'; render();
+    S.usuario = r.usuario; S.datos = r.datos; S.borrador = ls.get(claveBorrador(), {}); S.pantalla = 'inicio';
+    if (MODO_IMPRESORA){
+      if (!puedeReservas()) return salir(S.usuario.nombre + ' no tiene permiso de Reservas: la impresora necesita a alguien que lo tenga.');
+      S.pantalla = 'impresora'; impresora.empezar();
+    }
+    render();
   } catch(e){
     L.enviando = false;
     const m = String(e.message);
@@ -1282,6 +1290,11 @@ document.addEventListener('click', async e => {
     return;
   }
   if ('cborrarsi' in t.dataset){ cerrarHoja(); await guardarCaja(true); return; }
+  if ('impPrueba' in t.dataset){
+    S.res.datos = { mesas: [{ id: 'P', nombre: 'T5' }, { id: 'Q', nombre: 'T6' }], reservas: [] };
+    imprimirCarteles([{ id: 'prueba', nombre: 'Ticket de prueba', fecha: ymd(new Date()), turno: 'Cena', hora: '21:00', personas: 4, mesas: ['P', 'Q'] }]);
+    return;
+  }
   if ('salir' in t.dataset){ salir(); return; }
   if (t.id === 'btnQuien'){
     abrirHoja(`<h3>${esc(S.usuario.nombre)}</h3><p>${esc(S.usuario.rol)}</p><div class="botones" style="justify-content:flex-start"><button class="btn peq" type="button" data-salir>Salir y cambiar de usuario</button><button class="btn peq sec" type="button" data-cerrar>Cerrar</button></div>`);
@@ -1753,6 +1766,63 @@ function imprimirCarteles(reservas){
     <div class="c-insta">${QR_INSTAGRAM}<div><b>Síguenos en Instagram</b><span>@elotrolado_vermuteria</span></div></div></div>`; }).join(''));
 }
 
+/* Imprimir desde cualquier aparato: si el ordenador de la impresora está conectado, le llega a él.
+   Un ordenador con la impresora apagada imprime él mismo como antes; un móvil lo deja en cola. */
+async function imprimirReservas(reservas){
+  const con = reservas.filter(r => r && r.mesas.length);
+  if (!con.length) return toast('No hay mesas asignadas para imprimir');
+  if (MODO_IMPRESORA) return imprimirCarteles(con);
+  const escritorio = !!(window.matchMedia && matchMedia('(pointer: fine)').matches);
+  try {
+    const r = await server('enviarAImpresora', con.map(x => x.id), { soloSiConectada: escritorio });
+    if (!r.enviado) return imprimirCarteles(con);
+    const n = r.tickets === 1 ? '1 ticket' : r.tickets + ' tickets';
+    toast(r.conectada ? 'Enviado a la impresora: ' + n : 'Apuntado (' + n + '), pero el ordenador de la impresora no está conectado. Saldrá en cuanto se abra.', r.conectada ? 0 : 7000);
+  } catch(e){
+    if (e.message === 'Sesión caducada') return;
+    if (escritorio) return imprimirCarteles(con);   // sin conexión con la cola, el ordenador imprime él mismo
+    toast('No se pudo mandar a la impresora: ' + e.message, 5000);
+  }
+}
+
+/* ---------- Modo impresora (ordenador con la POS-80C) ---------- */
+const impresora = {
+  timer: null, ultima: null, error: '', hechos: [],
+  empezar(){ this.error = ''; this.mirar(); },
+  parar(){ clearTimeout(this.timer); this.timer = null; },
+  // de 10:00 a 1:00 mira cada 15 s; de madrugada, cada 2 minutos
+  pausa(){ const h = new Date().getHours(); return (h >= 10 || h < 1) ? 15000 : 120000; },
+  async mirar(){
+    this.parar();
+    if (S.pantalla !== 'impresora' || !S.cred) return;
+    try {
+      const r = await server('tomarImpresiones');
+      this.ultima = new Date(); this.error = '';
+      if (r.trabajos && r.trabajos.length){
+        S.res.datos = { mesas: r.mesas || [], reservas: [] };
+        const todas = r.trabajos.flatMap(t => t.reservas);
+        imprimirCarteles(todas);
+        r.trabajos.forEach(t => this.hechos.unshift({ hora: new Date(), quien: t.pedidoPor, tickets: t.reservas.map(x => x.nombre) }));
+        this.hechos = this.hechos.slice(0, 15);
+      }
+    } catch(e){ this.error = e.message === 'Sesión caducada' ? '' : e.message; }
+    if (S.pantalla !== 'impresora') return;
+    render();
+    this.timer = setTimeout(() => this.mirar(), this.pausa());
+  }
+};
+function vistaImpresora(app){
+  const I = impresora, hh = d => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  app.innerHTML = `<section class="portada inicio"><div class="logo-top" role="img" aria-label="El Otro Lado"></div><div class="wrap">
+    <p class="saludo">Impresora de tickets<small>${esc(S.usuario.nombre)}</small></p>
+    <div class="aviso" style="margin:12px 0">${I.error ? '⚠ No se pudo conectar: ' + esc(I.error) + '. Lo vuelvo a intentar solo.'
+      : I.ultima ? '<b style="color:#2e7d32">●</b> Conectada. Los tickets que mandéis desde el móvil salen aquí solos. Última comprobación: ' + hh(I.ultima) + '.' : 'Conectando…'}</div>
+    <p style="color:var(--beige);opacity:.8;font-size:14px">Deja esta ventana abierta (puede estar detrás de otras, pero no minimizada) y el ordenador sin suspender.</p>
+    ${I.hechos.length ? `<div class="aviso" style="margin:12px 0"><b>Últimos impresos</b><br>${I.hechos.map(h => `${hh(h.hora)} · ${esc(h.quien)}: ${h.tickets.map(esc).join(', ')}`).join('<br>')}</div>` : ''}
+    <div class="botones" style="justify-content:flex-start;margin-top:16px"><button type="button" class="btn sec peq" data-imp-prueba>Imprimir ticket de prueba</button><button type="button" class="btn sec peq" data-salir>Salir</button></div>
+  </div></section>`;
+}
+
 /* ---------- Formulario de reserva (nueva o cambiar) ---------- */
 function formReserva(id){
   const R = S.res, r = id ? R.datos.reservas.find(x => x.id === id) : null;
@@ -1869,8 +1939,8 @@ async function clickReservas(t){
   }
   if ('rrepartir' in d){ preguntarReparto(); return true; }
   if ('rrepartirsi' in d){ const a = (R.reparto || []).map(x => ({ id: x.id, mesas: x.mesas })); cerrarHoja(); if (await guardarMesas(a)) render(); return true; }
-  if ('rimprimir' in d){ imprimirCarteles(vivas(reservasTurno(R.sel, R.turno)).filter(r => r.mesas.length)); return true; }
-  if (d.rimprimir1){ imprimirCarteles([R.datos.reservas.find(x => x.id === d.rimprimir1)]); return true; }
+  if ('rimprimir' in d){ imprimirReservas(vivas(reservasTurno(R.sel, R.turno))); return true; }
+  if (d.rimprimir1){ imprimirReservas([R.datos.reservas.find(x => x.id === d.rimprimir1)]); return true; }
   // formulario
   const F = R.form;
   if (!F) return false;
@@ -1914,6 +1984,7 @@ document.getElementById('btnArriba').addEventListener('click', e => { e.stopProp
 
 /* Botón atrás del móvil: hace lo mismo que la flecha de la app y nunca sale de ella */
 function atras(){
+  if (S.pantalla === 'impresora') return;
   const modal = document.getElementById('modal');
   if (modal.innerHTML){ S.salida = null; cerrarHoja(); return; }
   if (S.pantalla === 'recepcion' && S.recep){ salirCon(volverLista); return; }
@@ -1934,7 +2005,7 @@ const actividad = () => { ultimaActividad = Date.now(); };
 ['pointerdown', 'keydown', 'input', 'wheel', 'touchmove'].forEach(ev => document.addEventListener(ev, actividad, { capture: true, passive: true }));
 window.addEventListener('scroll', actividad, { passive: true });
 function mirarInactividad(){
-  if (!S.cred){ ultimaActividad = Date.now(); return; }
+  if (!S.cred || S.pantalla === 'impresora'){ ultimaActividad = Date.now(); return; }   // la impresora no se cierra sola
   if (Date.now() - ultimaActividad < INACTIVIDAD_MS) return;
   if (Object.keys(S.borrador).length) guardarBorrador();   // el recuento a medias se queda guardado en el aparato
   salir('Sesión cerrada tras 5 minutos sin usar la app.');

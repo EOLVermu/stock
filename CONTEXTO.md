@@ -28,6 +28,7 @@ App web de control de stock, pedidos, recepción, precios y caja para **El Otro 
 ## Reservas de mesas (administradores y básicos con permiso)
 
 - Permiso: columna **Reservas** (SÍ) en la pestaña Usuarios; se marca en Administración → usuario → «Puede usar Reservas». El servidor lo comprueba con `auth_(cred, 'reservas')`. Desde 07/12/2026 lo tienen Roxana y Agustina.
+- **Impresora a distancia**: «Imprimir» manda los tickets a la pestaña **Impresiones** (`enviarAImpresora`). El ordenador de la POS-80C abre `https://eolvermu.github.io/stock/?impresora` con «Impresora El Otro Lado.bat» (Chrome `--kiosk-printing`, perfil propio) y tras el PIN de alguien con permiso de Reservas queda en modo impresora: `tomarImpresiones` cada 15 s (10:00–1:00; si no, 2 min), lo marca Impreso y lo imprime sin diálogo. No caduca por inactividad. Un ordenador normal imprime él mismo si la impresora no está conectada (90 s sin preguntar); un móvil lo deja en cola (caduca a las 12 h). Pruebas: build/gs_impresion.js.
 - Hora a medida con flechas ▲▼ (hora y minutos de 5 en 5): el teclado numérico del móvil no tiene «:».
 
 - **Pestaña Mesas**: ID (M17…), Zona, Mesa, Forma (cuadrada/redonda/barril), X, Y, Ancho, Alto (plano de 100 × 60 por zona), Plazas, Exterior (SÍ = «Fuera»), Reservable, Activa. Se rellena sola la primera vez con `MESAS_INICIALES_` (el plano del TPV: Barra B1–B10, Sala 1/2/3/2-BIS, Terraza T1–T19). El plano se cambia editando esta pestaña. En la app las zonas se agrupan en **Dentro** (Barra arriba, Sala debajo) y **Fuera** (Terraza).

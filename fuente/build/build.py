@@ -145,6 +145,12 @@ window.DEMO_DATOS = %s;
       if (antes){ x.mesas = x.estado === 'Cancelada' ? [] : dadas || ((antes.fecha !== x.fecha || antes.turno !== x.turno) ? [] : antes.mesas); Object.assign(antes, x); }
       else { x.mesas = x.estado === 'Cancelada' ? [] : dadas || []; RES.push(x); }
       const o = resDe(rg); o.id = x.id; return o; },
+    enviarAImpresora(c, ids, op){ const u = auth(c, 'reservas'); const conectada = Date.now() - (window.__impVista || 0) < 90000;
+      if (op && op.soloSiConectada && !conectada) return { enviado: false, conectada: false };
+      (window.__cola = window.__cola || []).push({ id: 'I' + Date.now(), pedidoPor: u.nombre, ids: ids.slice() }); return { enviado: true, conectada, tickets: ids.length }; },
+    tomarImpresiones(c){ auth(c, 'reservas'); window.__impVista = Date.now(); const cola = window.__cola || []; window.__cola = [];
+      const ts = cola.map(t => ({ id: t.id, pedidoPor: t.pedidoPor, reservas: t.ids.map(id => RES.find(r => r.id === id)).filter(r => r && r.estado !== 'Cancelada' && r.mesas.length) })).filter(t => t.reservas.length);
+      return JSON.parse(JSON.stringify({ trabajos: ts, mesas: MESAS })); },
     asignarMesas(c, asg, rg){ auth(c, 'reservas');
       asg.forEach(a => { const r = RES.find(y => y.id === a.id); if (!r) throw new Error('Una de las reservas ya no existe.');
         const otra = RES.find(y => y !== r && y.fecha === r.fecha && y.turno === r.turno && y.estado !== 'Cancelada' && !asg.some(b => b.id === y.id) && y.mesas.some(m => a.mesas.includes(m)));
