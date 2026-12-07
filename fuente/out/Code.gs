@@ -16,7 +16,9 @@ const HOJA = {
   PEDIDOS: 'Pedidos',
   PRECIOS: 'Precios',
   CAJA: 'Caja',
-  CONFIG: 'Config'
+  CONFIG: 'Config',
+  MESAS: 'Mesas',
+  RESERVAS: 'Reservas'
 };
 
 // Cabeceras que la app necesita. Si faltan en la hoja (por ejemplo, en una hoja
@@ -25,7 +27,10 @@ const CABECERAS = {
   Inventario: ['Fecha', 'Contado por', 'ID producto', 'Producto', 'Proveedor', 'Stock contado', 'A pedir', 'Motivo'],
   Pedidos: ['Fecha', 'Nº pedido', 'Proveedor', 'ID producto', 'Producto', 'Cantidad', 'Unidad', 'Precio (€)', 'Importe (€)',
     'Hecho por', 'Enviado por', 'Recibido', 'Estado', 'Fecha recepción', 'Recibido por'],
-  Caja: ['Fecha', 'Efectivo (€)', 'Tarjeta (€)', 'Total (€)', 'Notas', 'Registrado por', 'Actualizado']
+  Caja: ['Fecha', 'Efectivo (€)', 'Tarjeta (€)', 'Total (€)', 'Notas', 'Registrado por', 'Actualizado'],
+  Mesas: ['ID', 'Zona', 'Mesa', 'Forma', 'X', 'Y', 'Ancho', 'Alto', 'Plazas', 'Exterior', 'Reservable', 'Activa'],
+  Reservas: ['ID', 'Fecha', 'Turno', 'Hora', 'Personas', 'Preferencia', 'Nombre', 'Teléfono', 'Notas', 'Mesas', 'Estado',
+    'Creada por', 'Creada', 'Actualizado por', 'Actualizado']
 };
 // ID de la hoja de Google (lo que va entre /d/ y /edit en su dirección).
 // Solo hace falta si el script no está creado desde Extensiones > Apps Script de la propia hoja.
@@ -57,7 +62,9 @@ const API_ = {
   actualizarPrecio: (...a) => actualizarPrecio(...a), guardarPdf: (...a) => guardarPdf(...a),
   guardarUsuario: (...a) => guardarUsuario(...a), guardarProveedor: (...a) => guardarProveedor(...a),
   guardarProducto: (...a) => guardarProducto(...a),
-  eliminarProducto: (...a) => eliminarProducto(...a), eliminarProveedor: (...a) => eliminarProveedor(...a)
+  eliminarProducto: (...a) => eliminarProducto(...a), eliminarProveedor: (...a) => eliminarProveedor(...a),
+  obtenerReservas: (...a) => obtenerReservas(...a), guardarReserva: (...a) => guardarReserva(...a),
+  asignarMesas: (...a) => asignarMesas(...a)
 };
 function doPost(e) {
   let out;
@@ -825,5 +832,223 @@ function guardarCaja(cred, payload) {
     sh.getRange(fila, cF + 1).setNumberFormat('dd/mm/yyyy');
     ['Efectivo (€)', 'Tarjeta (€)', 'Total (€)'].forEach(k => sh.getRange(fila, col_(cab, k) + 1).setNumberFormat('#,##0.00 €'));
     return datos_(u);
+  });
+}
+
+/* ---------- Reservas de mesas (de momento, solo administradores) ---------- */
+// Plano de mesas del bar (sacado del TPV). Se copia a la pestaña «Mesas» la primera vez; después se edita allí.
+// [ID, Zona, Mesa, Forma, X, Y, Ancho, Alto, Plazas, Exterior, Reservable]  (X/Y/Ancho/Alto en un plano de 100 × 60 por zona)
+// En la app las zonas se agrupan en «Dentro» (Exterior = NO) y «Fuera» (Exterior = SÍ).
+const MESAS_INICIALES_ = [
+  ["M17", "Barra", "B1", "redonda", 4, 19, 8, 8, 1, "NO", "SÍ"],
+  ["M19", "Barra", "B2", "redonda", 20, 19, 8, 8, 1, "NO", "SÍ"],
+  ["M20", "Barra", "B3", "redonda", 30, 19, 8, 8, 1, "NO", "SÍ"],
+  ["M21", "Barra", "B4", "redonda", 30, 10, 8, 8, 1, "NO", "SÍ"],
+  ["M22", "Barra", "B5", "redonda", 30, 1, 8, 8, 1, "NO", "SÍ"],
+  ["M23", "Barra", "B7", "redonda", 43, 1, 8, 8, 1, "NO", "SÍ"],
+  ["M24", "Barra", "B8", "redonda", 52, 1, 8, 8, 1, "NO", "SÍ"],
+  ["M25", "Barra", "B9", "redonda", 61, 1, 8, 8, 1, "NO", "SÍ"],
+  ["M26", "Barra", "B10", "redonda", 70, 1, 8, 8, 1, "NO", "SÍ"],
+  ["M05", "Sala", "1", "cuadrada", 7, 15, 10, 10, 3, "NO", "SÍ"],
+  ["M06", "Sala", "2", "cuadrada", 24, 15, 10, 10, 2, "NO", "SÍ"],
+  ["M07", "Sala", "3", "cuadrada", 40, 15, 10, 10, 3, "NO", "SÍ"],
+  ["M27", "Sala", "2-BIS", "cuadrada", 24, 5, 10, 10, 3, "NO", "SÍ"],
+  ["M10", "Terraza", "T1", "cuadrada", 5, 25, 8, 8, 4, "SÍ", "SÍ"],
+  ["M11", "Terraza", "T2", "cuadrada", 16, 25, 8, 8, 4, "SÍ", "SÍ"],
+  ["M12", "Terraza", "T3", "cuadrada", 27, 25, 8, 8, 4, "SÍ", "SÍ"],
+  ["M13", "Terraza", "T4", "cuadrada", 38, 25, 8, 8, 4, "SÍ", "SÍ"],
+  ["M14", "Terraza", "T17", "barril", 4, 45, 8, 8, 2, "SÍ", "SÍ"],
+  ["M15", "Terraza", "T18", "barril", 18, 45, 8, 8, 2, "SÍ", "SÍ"],
+  ["M16", "Terraza", "T5", "cuadrada", 64, 25, 8, 8, 4, "SÍ", "SÍ"],
+  ["M28", "Terraza", "T8", "cuadrada", 77, 25, 8, 8, 4, "SÍ", "SÍ"],
+  ["M29", "Terraza", "T9", "cuadrada", 89, 25, 8, 8, 4, "SÍ", "SÍ"],
+  ["M30", "Terraza", "T6", "cuadrada", 64, 12, 8, 8, 4, "SÍ", "SÍ"],
+  ["M31", "Terraza", "T7", "cuadrada", 77, 12, 8, 8, 4, "SÍ", "SÍ"],
+  ["M32", "Terraza", "T10", "cuadrada", 89, 12, 8, 8, 4, "SÍ", "SÍ"],
+  ["M33", "Terraza", "T11", "barril", 4, 2, 8, 8, 2, "SÍ", "SÍ"],
+  ["M34", "Terraza", "T12", "barril", 14, 2, 8, 8, 2, "SÍ", "SÍ"],
+  ["M35", "Terraza", "T13", "barril", 24, 2, 8, 8, 2, "SÍ", "SÍ"],
+  ["M36", "Terraza", "T14", "barril", 34, 2, 8, 8, 2, "SÍ", "SÍ"],
+  ["M37", "Terraza", "T15", "barril", 44, 2, 8, 8, 2, "SÍ", "SÍ"],
+  ["M38", "Terraza", "T16", "barril", 54, 2, 8, 8, 2, "SÍ", "SÍ"],
+  ["M39", "Terraza", "T19", "barril", 1, 13, 8, 8, 2, "SÍ", "SÍ"]
+];
+
+const TURNOS = ['Comida', 'Cena'];
+const PREFERENCIAS = ['Dentro', 'Fuera', 'Indiferente'];
+const ESTADOS_RESERVA = ['Confirmada', 'Llegó', 'No vino', 'Cancelada'];
+
+function mesas_() {
+  const sh = asegurar_(HOJA.MESAS);
+  if (sh.getLastRow() < 2) {
+    const cab = cabeceras_(sh);
+    const filas = MESAS_INICIALES_.map(m => {
+      const f = new Array(cab.lista.length).fill('');
+      ['ID', 'Zona', 'Mesa', 'Forma', 'X', 'Y', 'Ancho', 'Alto', 'Plazas', 'Exterior', 'Reservable'].forEach((k, i) => { f[cab.idx[k]] = m[i]; });
+      f[cab.idx['Activa']] = 'SÍ';
+      return f;
+    });
+    sh.getRange(2, 1, filas.length, cab.lista.length).setValues(filas);
+  }
+  const si = v => ['SI', 'SÍ', 'S', 'TRUE', '1', 'X'].includes(txt_(v).toUpperCase());
+  return leerTablaCruda_(HOJA.MESAS, 'ID').filter(m => esActivo_(m['Activa'])).map(m => ({
+    id: txt_(m['ID']), zona: txt_(m['Zona']), nombre: txt_(m['Mesa']), forma: txt_(m['Forma']) || 'cuadrada',
+    x: num_(m['X']) || 0, y: num_(m['Y']) || 0, ancho: num_(m['Ancho']) || 8, alto: num_(m['Alto']) || 8,
+    plazas: num_(m['Plazas']) || 0, exterior: si(m['Exterior']), reservable: m['Reservable'] === '' ? true : si(m['Reservable'])
+  }));
+}
+
+function horaTxt_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, tz_(), 'HH:mm');
+  return txt_(v);
+}
+
+function reservaObj_(r) {
+  return {
+    _fila: r._fila, id: txt_(r['ID']), fecha: fechaTxt_(r['Fecha']), turno: txt_(r['Turno']), hora: horaTxt_(r['Hora']),
+    personas: num_(r['Personas']) || 0, preferencia: txt_(r['Preferencia']) || 'Indiferente', nombre: txt_(r['Nombre']),
+    telefono: txt_(r['Teléfono']), notas: txt_(r['Notas']), mesas: txt_(r['Mesas']).split(',').map(x => x.trim()).filter(Boolean),
+    estado: txt_(r['Estado']) || 'Confirmada', por: txt_(r['Creada por']),
+    creada: r['Creada'] instanceof Date ? r['Creada'].toISOString() : txt_(r['Creada'])
+  };
+}
+
+function reservasTodas_() {
+  asegurar_(HOJA.RESERVAS);
+  const sh = hoja_(HOJA.RESERVAS);
+  const cab = cabeceras_(sh);
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, cab.lista.length).getValues().map((f, i) => {
+    const o = { _fila: i + 2 };
+    cab.lista.forEach((h, j) => { if (h !== '') o[String(h).trim()] = f[j]; });
+    return o;
+  }).filter(o => txt_(o['ID']) !== '').map(reservaObj_);
+}
+
+function rango_(rango) {
+  const ok = v => /^\d{4}-\d{2}-\d{2}$/.test(txt_(v));
+  if (!rango || !ok(rango.desde) || !ok(rango.hasta)) throw new Error('Rango de fechas no válido.');
+  return { desde: txt_(rango.desde), hasta: txt_(rango.hasta) };
+}
+
+/** Mesas del plano y reservas entre dos fechas (aaaa-mm-dd) */
+function reservasDe_(rango) {
+  const r = rango_(rango);
+  const reservas = reservasTodas_().filter(x => x.fecha >= r.desde && x.fecha <= r.hasta)
+    .map(x => { const c = Object.assign({}, x); delete c._fila; return c; })
+    .sort((a, b) => (a.fecha + a.turno + a.hora).localeCompare(b.fecha + b.turno + b.hora));
+  return { mesas: mesas_(), reservas: reservas, desde: r.desde, hasta: r.hasta };
+}
+
+function obtenerReservas(cred, rango) {
+  auth_(cred, true);
+  return reservasDe_(rango);
+}
+
+/** Comprueba que ninguna mesa está en dos reservas del mismo día y turno */
+function comprobarMesas_(todas, fecha, turno) {
+  const usadas = {};
+  const nombres = {}; mesas_().forEach(m => { nombres[m.id] = m.nombre; });
+  todas.filter(x => x.fecha === fecha && x.turno === turno && x.estado !== 'Cancelada').forEach(x => {
+    x.mesas.forEach(id => {
+      if (usadas[id] && usadas[id] !== x.id) {
+        const otra = todas.find(y => y.id === usadas[id]);
+        throw new Error('La mesa ' + (nombres[id] || id) + ' ya está en la reserva de ' + (otra ? otra.nombre : '') + ' (' + fecha + ', ' + turno.toLowerCase() + ').');
+      }
+      usadas[id] = x.id;
+    });
+  });
+}
+
+function escribirReserva_(sh, cab, fila, r, u, nueva) {
+  const m = r.fecha.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const obj = {
+    'ID': r.id, 'Fecha': new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0), 'Turno': r.turno, 'Hora': r.hora,
+    'Personas': r.personas, 'Preferencia': r.preferencia, 'Nombre': r.nombre, 'Teléfono': r.telefono, 'Notas': r.notas,
+    'Mesas': r.mesas.join(','), 'Estado': r.estado, 'Actualizado por': u.nombre, 'Actualizado': new Date()
+  };
+  if (nueva) { obj['Creada por'] = u.nombre; obj['Creada'] = new Date(); }
+  escribirFila_(sh, cab, fila, obj);
+  sh.getRange(fila, col_(cab, 'Fecha') + 1).setNumberFormat('dd/mm/yyyy');
+  ['Hora', 'Teléfono', 'Mesas'].forEach(k => sh.getRange(fila, col_(cab, k) + 1).setNumberFormat('@'));
+}
+
+/**
+ * Crea o cambia una reserva. r = {id?, fecha, turno, hora, personas, preferencia, nombre, telefono, notas, estado?, mesas?}
+ * Si cambia el día o el turno, o se cancela, se le quitan las mesas.
+ */
+function guardarReserva(cred, r, rango) {
+  const u = auth_(cred, true);
+  return conBloqueo_(() => {
+    const x = {
+      id: txt_(r.id), fecha: txt_(r.fecha), turno: txt_(r.turno), hora: txt_(r.hora).slice(0, 5),
+      personas: Math.round(Number(r.personas)), preferencia: txt_(r.preferencia) || 'Indiferente',
+      nombre: txt_(r.nombre).slice(0, 80), telefono: txt_(r.telefono).slice(0, 30), notas: txt_(r.notas).slice(0, 500),
+      estado: txt_(r.estado) || 'Confirmada', mesas: Array.isArray(r.mesas) ? r.mesas.map(txt_).filter(Boolean) : null
+    };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(x.fecha)) throw new Error('Elige el día.');
+    if (!TURNOS.includes(x.turno)) throw new Error('Elige comida o cena.');
+    if (x.hora && !/^\d{1,2}:\d{2}$/.test(x.hora)) throw new Error('La hora se escribe así: 21:30.');
+    if (!(x.personas >= 1 && x.personas <= 200)) throw new Error('¿Cuántas personas?');
+    if (!PREFERENCIAS.includes(x.preferencia)) throw new Error('Preferencia no válida.');
+    if (!ESTADOS_RESERVA.includes(x.estado)) throw new Error('Estado no válido.');
+    if (!x.nombre) throw new Error('Falta el nombre.');
+    if (x.telefono.replace(/[^0-9]/g, '').length < 6) throw new Error('Falta el teléfono.');
+    const sh = asegurar_(HOJA.RESERVAS);
+    const cab = cabeceras_(sh);
+    const todas = reservasTodas_();
+    const antes = x.id ? todas.find(y => y.id === x.id) : null;
+    if (x.id && !antes) throw new Error('Esa reserva ya no existe.');
+    if (x.mesas !== null) {   // mesas elegidas en el formulario: tienen que existir
+      const validas = new Set(mesas_().map(m => m.id));
+      x.mesas = x.mesas.filter(id => validas.has(id));
+    }
+    if (antes) {
+      if (x.estado === 'Cancelada') x.mesas = [];
+      else if (x.mesas === null) x.mesas = (antes.fecha !== x.fecha || antes.turno !== x.turno) ? [] : antes.mesas;
+      Object.assign(antes, x);
+      comprobarMesas_(todas, x.fecha, x.turno);
+      escribirReserva_(sh, cab, antes._fila, x, u, false);
+    } else {
+      x.id = 'R' + Utilities.formatDate(new Date(), tz_(), 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
+      if (x.mesas === null || x.estado === 'Cancelada') x.mesas = [];
+      todas.push(x);
+      comprobarMesas_(todas, x.fecha, x.turno);
+      escribirReserva_(sh, cab, Math.max(sh.getLastRow() + 1, 2), x, u, true);
+    }
+    const out = reservasDe_(rango);
+    out.id = x.id;
+    return out;
+  });
+}
+
+/** Reparto de mesas: asignaciones = [{id, mesas: [IDs de mesa]}] (todas de reservas existentes) */
+function asignarMesas(cred, asignaciones, rango) {
+  const u = auth_(cred, true);
+  return conBloqueo_(() => {
+    if (!Array.isArray(asignaciones) || !asignaciones.length) return reservasDe_(rango);
+    const sh = asegurar_(HOJA.RESERVAS);
+    const cab = cabeceras_(sh);
+    const todas = reservasTodas_();
+    const validas = new Set(mesas_().map(m => m.id));
+    const tocadas = [];
+    asignaciones.forEach(a => {
+      const r = todas.find(y => y.id === txt_(a.id));
+      if (!r) throw new Error('Una de las reservas ya no existe. Vuelve a cargar.');
+      if (r.estado === 'Cancelada') throw new Error('La reserva de ' + r.nombre + ' está cancelada.');
+      r.mesas = (a.mesas || []).map(txt_).filter(id => validas.has(id));
+      tocadas.push(r);
+    });
+    const turnos = {};
+    tocadas.forEach(r => { turnos[r.fecha + '|' + r.turno] = r; });
+    Object.keys(turnos).forEach(k => comprobarMesas_(todas, turnos[k].fecha, turnos[k].turno));
+    const cM = col_(cab, 'Mesas'), cA = col_(cab, 'Actualizado por'), cT = col_(cab, 'Actualizado');
+    tocadas.forEach(r => {
+      sh.getRange(r._fila, cM + 1).setNumberFormat('@').setValue(r.mesas.join(','));
+      sh.getRange(r._fila, cA + 1).setValue(u.nombre);
+      sh.getRange(r._fila, cT + 1).setValue(new Date());
+    });
+    return reservasDe_(rango);
   });
 }

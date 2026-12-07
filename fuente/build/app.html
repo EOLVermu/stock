@@ -265,6 +265,73 @@ h3.sec{font-family:var(--display);font-size:19px;margin:18px 0 6px}
 .form-error{color:var(--warn);font-weight:600;margin:10px 0 0;min-height:1em}
 @media (max-width:420px){ .form{grid-template-columns:1fr} }
 
+/* Reservas */
+.nueva-res{width:100%;margin:6px 0 4px;font-size:19px;padding:15px 20px}
+.cal-res button{min-height:58px}
+.cal button .v.rc,.cal button .v.rn{color:var(--info);font-size:10.5px}
+.cal button .v.rn{color:var(--brand)}
+.cal button.sel .v.rc,.cal button.sel .v.rn{color:var(--brand-ink)}
+.cal button.pasado .n{opacity:.45}
+h2.dia-res{font-family:var(--display);font-size:22px;margin:18px 0 0}
+.segm2{grid-template-columns:1fr 1fr;margin:10px 0 12px}
+.resumen b small{font-size:15px;color:var(--muted)}
+.acciones-res{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.aviso-res{border-left:3px solid var(--warn)}
+.elegir-aviso{border-left:3px solid var(--brand);color:var(--fg)}
+.plano-res{display:grid;gap:12px;margin:6px 0 8px}
+.zona-res h4{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.zlab{position:absolute;left:8px;margin-top:4px;font-size:12px;color:var(--muted);font-weight:600}
+.zsep{position:absolute;left:8px;right:8px;border-top:1px dashed var(--line)}
+.sel-mesas{margin-top:8px}
+.sel-mesas>span{flex:1 1 100%;font-size:15px}
+.zona-caja{position:relative;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.mres{position:absolute;border:2px solid var(--muted);background:var(--bg);border-radius:6px;padding:0;color:var(--fg)}
+.mres.redonda,.mres.barril{border-radius:50%}
+.mres.barril{border-style:double;border-width:3px}
+.mres.ocupada{background:var(--c);border-color:var(--c);color:#231E1F}
+.mres.marcada{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);box-shadow:0 0 0 3px rgba(214,188,168,.35)}
+.mres.otra{background:var(--c);border-color:var(--c);color:#231E1F;opacity:.35}
+.mres-in{container-type:size;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1}
+.mres-in b{font-size:min(38cqh,30cqw,22px);font-weight:700;white-space:nowrap}
+.mres-in small{font-size:min(24cqh,22cqw,13px);white-space:nowrap;opacity:.85;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lista-res{display:grid;gap:10px}
+.tres{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:10px 12px;display:grid;gap:4px;transition:box-shadow .3s}
+.tres.destaca{box-shadow:0 0 0 3px var(--c)}
+.tres.cancelada{opacity:.55}
+.tres-cab{display:flex;align-items:baseline;gap:10px}
+.tres-cab .hora{font-variant-numeric:tabular-nums;font-weight:700;color:var(--muted);min-width:44px}
+.tres-cab b{flex:1;min-width:0;font-size:18px;font-family:var(--display)}
+.tres-cab .pers{font-weight:700;white-space:nowrap}
+.tres-info,.tres-mesas{font-size:14px;color:var(--muted)}
+.tres-info a{color:var(--fg)}
+.tres-mesas b{color:var(--fg)}
+.tres-notas{font-size:14px;background:var(--surface-2);border-radius:8px;padding:6px 8px}
+.tres-pie{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.barra-mesas{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;pointer-events:auto;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.cuenta-mesas{flex:1 1 100%;text-align:center;font-weight:600}
+.cuenta-mesas .falta{color:var(--warn)}
+.reparto{display:grid;gap:6px;font-size:15px}
+.form-res .fila-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.form-res .et{width:100%;font-size:13px;color:var(--muted);font-weight:600}
+.form-res .chip{padding:9px 14px;font-size:15px}
+.hora-libre{width:80px !important;padding:8px !important;text-align:center}
+.paso-res{display:inline-flex}
+.paso-res input{width:52px}
+.cal-mini button{min-height:42px}
+#imprimir{display:none}
+@media print{
+  @page{size:80mm auto;margin:3mm}
+  body>*:not(#imprimir){display:none !important}
+  body{background:#fff;color:#000}
+  #imprimir{display:block}
+  .cartel{page-break-after:always;break-after:page;text-align:center;font-family:Arial,sans-serif;color:#000;padding:4mm 0}
+  .c-res{font-size:26pt;font-weight:900;letter-spacing:2pt;border-top:2px solid #000;border-bottom:2px solid #000;padding:2mm 0}
+  .c-mesa{font-size:16pt;font-weight:700;margin-top:3mm}
+  .c-nom{font-size:22pt;font-weight:700;margin:3mm 0}
+  .c-dato{font-size:12pt}
+  .c-junta{font-size:11pt;margin-top:2mm}
+  .c-pie{font-size:9pt;margin-top:4mm}
+}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;max-width:calc(100% - 32px);text-align:center}
 .cargando{min-height:100vh;display:flex;align-items:center;justify-content:center;color:var(--beige);background:var(--negro);font-size:15px;letter-spacing:.12em;text-transform:uppercase}
 </style>
@@ -290,6 +357,7 @@ const SECCIONES = {
   precios: { titulo: 'Precios', admin: true },
   recepcion: { titulo: 'Recepción', admin: false },
   caja: { titulo: 'Caja', admin: true },
+  reservas: { titulo: 'Reservas', admin: true },
   admin: { titulo: 'Administración', admin: true }
 };
 
@@ -299,6 +367,7 @@ const S = {
   login: { nombre: '', pin: '', error: '' },
   borrador: {}, cantidades: {}, extra: {}, abierto: null, recep: null, recepConfirmar: false,
   caja: { mes: null, sel: null },
+  res: { mes: null, sel: null, turno: null, datos: null, cargado: '', elegir: null, marcadas: [], form: null },
   filtro: { q: '', prov: '', modo: 'todos' },
   verTodo: false, pdfTodos: false, confirmar: '', guardando: false,
   adminTab: 'usuarios'
@@ -344,6 +413,7 @@ async function irAEntrar(msg){
 }
 function salir(msg){
   S.cred = null; S.usuario = null; S.datos = null; S.borrador = {}; S.cantidades = {}; S.recep = null;
+  S.res = { mes: null, sel: null, turno: null, datos: null, cargado: '', elegir: null, marcadas: [], form: null };
   document.getElementById('modal').innerHTML = '';
   irAEntrar(msg);
 }
@@ -452,7 +522,7 @@ function render(){
   }
   document.getElementById('titulo').textContent = sec.titulo;
   document.getElementById('btnQuien').textContent = S.usuario.nombre;
-  ({almacen: vistaAlmacen, recepcion: vistaRecepcion, pedido: vistaPedido, precios: vistaPrecios, caja: vistaCaja, admin: vistaAdmin})[S.pantalla]();
+  ({almacen: vistaAlmacen, recepcion: vistaRecepcion, pedido: vistaPedido, precios: vistaPrecios, caja: vistaCaja, reservas: vistaReservas, admin: vistaAdmin})[S.pantalla]();
 }
 function ir(p){ S.pantalla = p; S.confirmar = ''; S.recep = null; S.recepConfirmar = false; S.filtro = { q: '', prov: '', modo: 'todos' }; document.getElementById('app').innerHTML = ''; window.scrollTo(0, 0); render(); }
 
@@ -514,6 +584,7 @@ function vistaInicio(app){
       ${esAdmin() ? `
       <button type="button" data-ir="pedido"><b>PEDIDO</b><span>${porPedir ? porPedir + ' productos por pedir' : 'Nada pendiente'}</span></button>
       <button type="button" data-ir="precios"><b>PRECIOS</b><span>${conPrecio} de ${activos.length} con precio</span></button>
+      <button type="button" data-ir="reservas"><b>RESERVAS</b><span>Mesas y reservas</span></button>
       <button type="button" data-ir="caja"><b>CAJA</b><span>${cajaHoy ? 'Hoy: ' + eur(cajaHoy.total) : 'Hoy sin apuntar'}</span></button>
       <button type="button" data-ir="admin"><b>ADMINISTRACIÓN</b><span>Usuarios y altas</span></button>` : ''}
     </nav>
@@ -1121,6 +1192,7 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button, a');
   if (!t) { if (e.target.classList.contains('velo')) cerrarHoja(); return; }
   if (t.dataset.tecla){ tecla(t.dataset.tecla); return; }
+  if (S.pantalla === 'reservas' && await clickReservas(t)) return;
   if (t.dataset.ir){ const d = t.dataset.ir; salirCon(() => ir(d)); return; }
   if (t.dataset.salir){ await decidirSalida(t.dataset.salir === 'si'); return; }
   if (t.dataset.recep){ S.recep = { num: t.dataset.recep, ahora: {} }; S.recepConfirmar = false; window.scrollTo(0, 0); render(); return; }
@@ -1406,6 +1478,360 @@ async function generarPdf(){
   } catch(e){ res.innerHTML = `<div class="aviso">${esc(e.message)}</div>`; }
 }
 
+
+/* ===================== RESERVAS (de momento, solo administradores) ===================== */
+const TURNOS = ['Comida', 'Cena'];
+const HORAS = { Comida: ['13:00', '13:30', '14:00', '14:30', '15:00'], Cena: ['20:00', '20:30', '21:00', '21:30', '22:00'] };
+const PREFS = ['Dentro', 'Fuera', 'Indiferente'];
+const ESTADOS_R = ['Confirmada', 'Llegó', 'No vino', 'Cancelada'];
+const rangoMes = m => ({ desde: ymd(new Date(m.getFullYear(), m.getMonth(), 1)), hasta: ymd(new Date(m.getFullYear(), m.getMonth() + 1, 0)) });
+const vivas = rs => rs.filter(r => r.estado !== 'Cancelada');
+const mesaPorId = id => (S.res.datos.mesas || []).find(m => m.id === id);
+const nombresMesas = ids => ids.map(id => (mesaPorId(id) || { nombre: id }).nombre).join(' + ');
+const plazasDe = ids => ids.reduce((s, id) => s + ((mesaPorId(id) || {}).plazas || 0), 0);
+const fechaLargaR = f => { const t = deYmd(f).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+function reservasTurno(fecha, turno){
+  return (S.res.datos.reservas || []).filter(r => r.fecha === fecha && r.turno === turno)
+    .sort((a, b) => (a.estado === 'Cancelada') - (b.estado === 'Cancelada') || (a.hora || '99').localeCompare(b.hora || '99') || alfa(a.nombre, b.nombre));
+}
+/* Color fijo para cada reserva del turno (mismo en la lista y en el plano) */
+function colorRes(r, lista){ const i = lista.findIndex(x => x.id === r.id); return `hsl(${(i * 67 + 20) % 360} 55% 62%)`; }
+
+async function cargarReservas(forzar){
+  const R = S.res, rg = rangoMes(R.mes), k = rg.desde;
+  if (!forzar && R.datos && R.cargado === k) return;
+  R.cargando = true;
+  try { R.datos = await server('obtenerReservas', rg); R.cargado = k; }
+  catch(e){ toast('No se pudieron cargar las reservas: ' + e.message); }
+  R.cargando = false;
+  if (S.pantalla === 'reservas') render();
+}
+
+function vistaReservas(){
+  const R = S.res, hoy = new Date();
+  if (!R.sel) R.sel = ymd(hoy);
+  if (!R.mes){ const s = deYmd(R.sel); R.mes = new Date(s.getFullYear(), s.getMonth(), 1); }
+  if (!R.turno) R.turno = hoy.getHours() >= 16 ? 'Cena' : 'Comida';
+  const v = document.getElementById('vista');
+  if (!R.datos || R.cargado !== rangoMes(R.mes).desde){
+    v.innerHTML = '<h1>Reservas</h1><p class="sub">Cargando…</p>'; barraAccion('');
+    if (!R.cargando) cargarReservas();
+    return;
+  }
+  const D = R.datos;
+  // calendario del mes: personas por turno
+  const y = R.mes.getFullYear(), m = R.mes.getMonth();
+  const primero = (new Date(y, m, 1).getDay() + 6) % 7, nDias = new Date(y, m + 1, 0).getDate();
+  const pers = {}; vivas(D.reservas).forEach(r => { const k = r.fecha + r.turno; pers[k] = (pers[k] || 0) + r.personas; });
+  let celdas = '';
+  for (let i = 0; i < primero; i++) celdas += '<button type="button" class="fuera" tabindex="-1" aria-hidden="true"></button>';
+  for (let d = 1; d <= nDias; d++){
+    const k = ymd(new Date(y, m, d)), c = pers[k + 'Comida'], n = pers[k + 'Cena'];
+    celdas += `<button type="button" data-rdia="${k}" class="${k === ymd(hoy) ? 'hoy' : ''} ${k === R.sel ? 'sel' : ''}" aria-label="${d} de ${MESES[m]}${c ? ', comida ' + c + ' personas' : ''}${n ? ', cena ' + n + ' personas' : ''}">
+      <span class="n">${d}</span>${c ? `<span class="v rc">☀ ${c}</span>` : ''}${n ? `<span class="v rn">☾ ${n}</span>` : ''}</button>`;
+  }
+  const lista = reservasTurno(R.sel, R.turno), act = vivas(lista);
+  const nPers = act.reduce((s, r) => s + r.personas, 0), sinMesa = act.filter(r => !r.mesas.length).length;
+  const usadas = new Set(act.flatMap(r => r.mesas));
+  const libres = D.mesas.filter(x => x.reservable && !usadas.has(x.id));
+  const plDentro = libres.filter(x => !x.exterior).reduce((s, x) => s + x.plazas, 0), plFuera = libres.filter(x => x.exterior).reduce((s, x) => s + x.plazas, 0);
+  const turnoN = t => vivas(reservasTurno(R.sel, t)).reduce((s, r) => s + r.personas, 0);
+  const el = R.elegir ? D.reservas.find(r => r.id === R.elegir) : null;
+  v.innerHTML = `
+    <h1>Reservas</h1>
+    <button type="button" class="btn nueva-res" data-rnueva>+ Nueva reserva</button>
+    <div class="mesnav"><button type="button" data-rmes="-1" aria-label="Mes anterior">‹</button><b>${MESES[m]} ${y}</b><button type="button" data-rmes="1" aria-label="Mes siguiente">›</button></div>
+    <div class="cal cal-res">${['L','M','X','J','V','S','D'].map(d => `<span class="dow">${d}</span>`).join('')}${celdas}</div>
+    <h2 class="dia-res">${esc(fechaLargaR(R.sel))}</h2>
+    <div class="segm segm2" role="group" aria-label="Turno">${TURNOS.map(t => `<button type="button" data-rturno="${t}" aria-pressed="${R.turno === t}">${t === 'Comida' ? '☀ Comida' : '☾ Cena'} · ${turnoN(t)} pers.</button>`).join('')}</div>
+    <div class="resumen"><div><b>${act.length}</b><span>Reservas</span></div><div><b>${nPers}</b><span>Personas</span></div>
+      <div><b>${plDentro}<small>/${plFuera}</small></b><span>Libres dentro/fuera</span></div></div>
+    ${sinMesa ? `<div class="aviso aviso-res">${sinMesa === 1 ? 'Hay 1 reserva sin mesa.' : 'Hay ' + sinMesa + ' reservas sin mesa.'} Pulsa «Repartir mesas» o elige tú las mesas en cada reserva. Las que no tengan mesa no salen al imprimir.</div>` : ''}
+    <div class="acciones-res">
+      <button type="button" class="btn peq" data-rrepartir ${sinMesa && !el ? '' : 'disabled'}>Repartir mesas</button>
+      <button type="button" class="btn peq sec" data-rimprimir ${act.some(r => r.mesas.length) ? '' : 'disabled'}>Imprimir reservas del turno</button>
+    </div>
+    ${el ? `<div class="aviso elegir-aviso">Toca en el plano las mesas para <b>${esc(el.nombre)}</b> (${el.personas} pers.). Puedes juntar varias.</div>` : ''}
+    ${planoRes(lista)}
+    <h3 class="sec">${R.turno} · ${act.length ? act.length + (act.length === 1 ? ' reserva' : ' reservas') : 'sin reservas'}</h3>
+    <div class="lista-res">${lista.map(r => tarjetaRes(r, lista)).join('') || '<div class="vacio"><b>Sin reservas</b>Pulsa «+ Nueva reserva» para apuntar una.</div>'}</div>`;
+  if (el){
+    const sel = R.marcadas || [], pl = plazasDe(sel);
+    barraAccion(`<div class="barra-doble barra-mesas"><span class="cuenta-mesas">${sel.length ? esc(nombresMesas(sel)) + ' · ' + pl + ' sitios' : 'Ninguna mesa'}${pl && pl < el.personas ? ' <b class="falta">(faltan ' + (el.personas - pl) + ')</b>' : ''}</span>
+      <button class="btn sec" type="button" data-relegir="no">Cancelar</button><button class="btn" type="button" data-relegir="si">Guardar mesas</button></div>`);
+  } else barraAccion('');
+}
+
+function tarjetaRes(r, lista){
+  const can = r.estado === 'Cancelada', pl = plazasDe(r.mesas);
+  const tel = r.telefono.replace(/[^0-9+]/g, '');
+  const prefTxt = { Dentro: 'Dentro', Fuera: 'Fuera', Indiferente: 'Dentro o fuera' }[r.preferencia] || r.preferencia;
+  const fueraPref = r.mesas.length && r.preferencia !== 'Indiferente' && r.mesas.some(id => { const m = mesaPorId(id); return m && m.exterior !== (r.preferencia === 'Fuera'); });
+  return `<div class="tres ${can ? 'cancelada' : ''}" data-rid="${esc(r.id)}" style="--c:${can ? 'var(--line)' : colorRes(r, lista)}">
+    <div class="tres-cab"><span class="hora">${esc(r.hora || '—')}</span><b>${esc(r.nombre)}</b><span class="pers">${r.personas} pers.</span></div>
+    <div class="tres-info">${esc(prefTxt)}${tel ? ` · <a href="tel:${esc(tel)}">${esc(r.telefono)}</a>` : ''}${r.estado !== 'Confirmada' ? ` · <span class="pill ${can ? 'nada' : r.estado === 'Llegó' ? 'ok' : 'pedir'}">${esc(r.estado)}</span>` : ''}</div>
+    ${r.notas ? `<div class="tres-notas">${esc(r.notas)}</div>` : ''}
+    ${can ? '' : `<div class="tres-mesas">${r.mesas.length ? `Mesa${r.mesas.length > 1 ? 's' : ''} <b>${esc(nombresMesas(r.mesas))}</b> · ${pl} sitios${pl < r.personas ? ' <span class="pill pedir">faltan ' + (r.personas - pl) + '</span>' : ''}${fueraPref ? ' <span class="pill pend">no es su preferencia</span>' : ''}` : '<span class="pill pedir">Sin mesa</span>'}</div>
+    <div class="tres-pie"><button type="button" class="btn peq" data-rmesas="${esc(r.id)}">${r.mesas.length ? 'Cambiar mesas' : 'Elegir mesas'}</button>
+      ${r.mesas.length ? `<button type="button" class="btn peq sec" data-rimprimir1="${esc(r.id)}">Imprimir</button>` : ''}
+      <button type="button" class="btn peq sec" data-reditar="${esc(r.id)}">Editar</button></div>`}
+  </div>`;
+}
+
+/* Plano agrupado en «Dentro» y «Fuera»: las zonas de cada lado (p. ej. Barra y Sala) una debajo de otra.
+   ocupadas: {idMesa: reserva}; marcadas: mesas elegidas ahora; dato: atributo del botón; lista: reservas del turno (colores) */
+function planoHTML({ ocupadas, marcadas, eligiendo, dato, lista }){
+  const mesas = S.res.datos.mesas.filter(m => m.reservable);
+  return `<div class="plano-res">${[false, true].map(ext => {
+    const ms = mesas.filter(m => m.exterior === ext);
+    if (!ms.length) return '';
+    const zonas = [...new Set(ms.map(m => m.zona))], varias = zonas.length > 1;
+    let alto = 0;
+    const piezas = zonas.map(z => {
+      const zm = ms.filter(m => m.zona === z);
+      const x0 = Math.min(...zm.map(m => m.x)) - 2, y0 = Math.min(...zm.map(m => m.y)) - (varias ? 7 : 2);
+      const h = Math.max(...zm.map(m => m.y + m.alto)) + 2 - y0, pz = { z, zm, x0, y0, top: alto, h };
+      alto += h; return pz;
+    });
+    const W = Math.max(...piezas.map(pz => Math.max(...pz.zm.map(m => m.x + m.ancho)) + 2 - pz.x0));
+    const pct = (v, t) => (v / t * 100).toFixed(3) + '%';
+    return `<section class="zona-res"><h4>${ext ? 'Fuera' : 'Dentro'}</h4><div class="zona-caja" style="aspect-ratio:${W} / ${alto}">
+      ${piezas.map((pz, i) => (varias ? `<span class="zlab" style="top:${pct(pz.top, alto)}">${esc(pz.z)}</span>${i ? `<i class="zsep" style="top:${pct(pz.top, alto)}"></i>` : ''}` : '') +
+        pz.zm.map(m => {
+          const r = ocupadas[m.id], mia = marcadas.has(m.id);
+          const cls = ['mres', m.forma, mia ? 'marcada' : r ? (eligiendo ? 'otra' : 'ocupada') : ''].join(' ');
+          return `<button type="button" class="${cls}" data-${dato}="${esc(m.id)}" style="left:${pct(m.x - pz.x0, W)};top:${pct(pz.top + m.y - pz.y0, alto)};width:${pct(m.ancho, W)};height:${pct(m.alto, alto)};${r && !mia ? '--c:' + colorRes(r, lista) : ''}"
+            aria-label="Mesa ${esc(m.nombre)}, ${m.plazas} ${m.plazas === 1 ? 'sitio' : 'sitios'}${r ? ', de ' + esc(r.nombre) : ''}"><span class="mres-in"><b>${esc(m.nombre)}</b><small>${r && !mia ? esc(r.nombre.split(' ')[0]) : m.plazas}</small></span></button>`;
+        }).join('')).join('')}
+    </div></section>`;
+  }).join('')}</div>`;
+}
+function planoRes(lista){
+  const R = S.res, ocupadas = {};
+  vivas(lista).forEach(r => { if (r.id !== R.elegir) r.mesas.forEach(id => ocupadas[id] = r); });
+  return planoHTML({ ocupadas, marcadas: new Set(R.elegir ? R.marcadas || [] : []), eligiendo: !!R.elegir, dato: 'rmesa', lista });
+}
+
+/* ---------- Reparto automático ---------- */
+// Dos mesas se pueden juntar si están en la misma zona y casi pegadas (en fila o en columna)
+function juntables(a, b){
+  if (a.zona !== b.zona) return false;
+  const gx = Math.max(a.x, b.x) - Math.min(a.x + a.ancho, b.x + b.ancho), gy = Math.max(a.y, b.y) - Math.min(a.y + a.alto, b.y + b.alto);
+  return (gx <= 6 && gy < 0) || (gy <= 6 && gx < 0);
+}
+function mejorHueco(p, cand){
+  const solas = cand.filter(m => m.plazas >= p).sort((a, b) => a.plazas - b.plazas || a.y - b.y || a.x - b.x);
+  if (solas.length) return [solas[0]];
+  let mejor = null;
+  const vistos = new Set();
+  const probar = grupo => {
+    const k = grupo.map(m => m.id).sort().join(); if (vistos.has(k)) return; vistos.add(k);
+    const s = grupo.reduce((t, m) => t + m.plazas, 0);
+    if (s >= p){ if (!mejor || s < mejor.s || (s === mejor.s && grupo.length < mejor.g.length)) mejor = { s, g: grupo }; return; }
+    if (grupo.length >= 4) return;
+    cand.forEach(m => { if (!grupo.includes(m) && grupo.some(g => juntables(g, m))) probar([...grupo, m]); });
+  };
+  cand.forEach(m => probar([m]));
+  return mejor ? mejor.g : null;
+}
+/* Mesa(s) para p personas según su preferencia; los taburetes (1 sitio) solo si no hay mesa */
+function elegirPara(p, pref, libres){
+  const lados = pref === 'Fuera' ? [true] : pref === 'Dentro' ? [false] : [false, true];
+  const otros = [true, false].filter(x => !lados.includes(x));
+  const intentar = exts => { for (const ext of exts){ const c = libres.filter(m => m.exterior === ext); const g = mejorHueco(p, c.filter(m => m.plazas > 1)) || mejorHueco(p, c); if (g) return g; } return null; };
+  let g = intentar(lados); if (g) return { g, fuera: false };
+  g = intentar(otros); return g ? { g, fuera: true } : null;
+}
+function repartir(lista){
+  const act = vivas(lista), ocupadas = new Set(act.flatMap(r => r.mesas));
+  let libres = S.res.datos.mesas.filter(m => m.reservable && !ocupadas.has(m.id));
+  const res = [], sinSitio = [];
+  act.filter(r => !r.mesas.length).sort((a, b) => b.personas - a.personas).forEach(r => {
+    const e = elegirPara(r.personas, r.preferencia, libres);
+    if (!e){ sinSitio.push(r); return; }
+    libres = libres.filter(m => !e.g.includes(m));
+    res.push({ id: r.id, mesas: e.g.map(m => m.id), r, fuera: e.fuera });
+  });
+  return { res, sinSitio };
+}
+function preguntarReparto(){
+  const lista = reservasTurno(S.res.sel, S.res.turno);
+  const { res, sinSitio } = repartir(lista);
+  S.res.reparto = res;
+  abrirHoja(`<h3>Repartir mesas</h3><p>${esc(fechaLargaR(S.res.sel))} · ${S.res.turno.toLowerCase()}. Así quedarían las reservas que no tienen mesa:</p>
+    <div class="reparto">${res.map(a => `<div><b>${esc(a.r.nombre)}</b> (${a.r.personas}) → ${esc(nombresMesas(a.mesas))}${a.fuera ? ' <span class="pill pend">' + (a.r.preferencia === 'Fuera' ? 'dentro' : 'fuera') + ': no había sitio</span>' : ''}</div>`).join('')}
+      ${sinSitio.map(r => `<div><b>${esc(r.nombre)}</b> (${r.personas}) → <span class="pill pedir">no hay sitio</span></div>`).join('')}</div>
+    <p class="sub" style="margin-top:10px">Después puedes cambiar las mesas de cualquier reserva.</p>
+    <div class="botones"><button class="btn sec peq" type="button" data-cerrar>Cancelar</button><button class="btn peq" type="button" data-rrepartirsi ${res.length ? '' : 'disabled'}>Guardar el reparto</button></div>`);
+}
+async function guardarMesas(asign){
+  setSync('Guardando…');
+  try { S.res.datos = await server('asignarMesas', asign, rangoMes(S.res.mes)); S.res.cargado = rangoMes(S.res.mes).desde; toast('Mesas guardadas'); return true; }
+  catch(e){ toast('No se guardó: ' + e.message); return false; }
+  finally { setSync(''); }
+}
+
+/* ---------- Carteles para dejar en cada mesa (impresora de tickets o cualquier impresora) ---------- */
+function aImprimir(html){
+  let div = document.getElementById('imprimir');
+  if (!div){ div = document.createElement('div'); div.id = 'imprimir'; document.body.appendChild(div); }
+  div.innerHTML = html;
+  setTimeout(() => window.print(), 50);
+}
+/* Un ticket por mesa reservada, para dejarlo encima de la mesa */
+function imprimirCarteles(reservas){
+  const cart = [];
+  reservas.forEach(r => r.mesas.forEach(id => cart.push({ r, mesa: (mesaPorId(id) || { nombre: id }).nombre })));
+  if (!cart.length) return toast('No hay mesas asignadas para imprimir');
+  aImprimir(cart.map(({ r, mesa }) => `<div class="cartel">
+    <div class="c-res">RESERVADO</div><div class="c-mesa">Mesa ${esc(mesa)}</div>
+    <div class="c-nom">${esc(r.nombre)}</div>
+    <div class="c-dato">${esc(fechaLargaR(r.fecha))}</div>
+    <div class="c-dato">${esc(r.turno)}${r.hora ? ' · ' + esc(r.hora) : ''} · ${r.personas} ${r.personas === 1 ? 'persona' : 'personas'}</div>
+    ${r.mesas.length > 1 ? `<div class="c-junta">Junto con: ${esc(nombresMesas(r.mesas.filter(x => (mesaPorId(x) || {}).nombre !== mesa)))}</div>` : ''}
+    <div class="c-pie">El Otro Lado · Gastro Vermutería</div></div>`).join(''));
+}
+
+/* ---------- Formulario de reserva (nueva o cambiar) ---------- */
+function formReserva(id){
+  const R = S.res, r = id ? R.datos.reservas.find(x => x.id === id) : null;
+  R.form = r ? Object.assign({}, r, { mesas: [...r.mesas] }) : { fecha: R.sel || ymd(new Date()), turno: R.turno || 'Cena', hora: '', personas: 2, preferencia: 'Indiferente', nombre: '', telefono: '', notas: '', estado: 'Confirmada', mesas: [] };
+  const f = deYmd(R.form.fecha); R.formMes = new Date(f.getFullYear(), f.getMonth(), 1);
+  pintarFormReserva();
+}
+function leerFormReserva(){
+  const F = S.res.form; if (!F) return;
+  ['nombre', 'telefono', 'notas'].forEach(k => { const e = document.getElementById('rf_' + k); if (e) F[k] = e.value; });
+  const h = document.getElementById('rf_hora');   // la hora escrita a mano manda; si está vacía, vale la del botón
+  if (h){ const v = h.value.trim(); if (v) F.hora = v; else if (!HORAS[F.turno].includes(F.hora)) F.hora = ''; }
+  const p = document.getElementById('rf_pers'); if (p) F.personas = Math.max(1, Math.min(200, parseInt(p.value, 10) || 1));
+}
+function pintarFormReserva(err){
+  const R = S.res, F = R.form, M = R.formMes, hoy = ymd(new Date());
+  const y = M.getFullYear(), m = M.getMonth(), primero = (new Date(y, m, 1).getDay() + 6) % 7, nDias = new Date(y, m + 1, 0).getDate();
+  const cargado = R.datos && R.cargado === rangoMes(M).desde;
+  const pers = {}; if (cargado) vivas(R.datos.reservas).forEach(r => { const k = r.fecha + r.turno; pers[k] = (pers[k] || 0) + r.personas; });
+  let celdas = '';
+  for (let i = 0; i < primero; i++) celdas += '<button type="button" class="fuera" tabindex="-1" aria-hidden="true"></button>';
+  for (let d = 1; d <= nDias; d++){
+    const k = ymd(new Date(y, m, d)), n = pers[k + F.turno];
+    celdas += `<button type="button" data-rfdia="${k}" class="${k === hoy ? 'hoy' : ''} ${k === F.fecha ? 'sel' : ''} ${k < hoy ? 'pasado' : ''}"><span class="n">${d}</span>${n ? `<span class="v">${n} p.</span>` : ''}</button>`;
+  }
+  // cuántos sitios quedan ese turno, y el plano para elegir mesa
+  let info = '', plano = '<div class="aviso" style="margin:0">Cargando el plano…</div>';
+  if (R.datos && (R.datos.desde <= F.fecha && F.fecha <= R.datos.hasta)){
+    const turno = R.datos.reservas.filter(r => r.fecha === F.fecha && r.turno === F.turno);
+    const act = vivas(turno.filter(r => r.id !== F.id));
+    const usadas = new Set(act.flatMap(r => r.mesas)), lib = R.datos.mesas.filter(x => x.reservable && !usadas.has(x.id));
+    const dentro = lib.filter(x => !x.exterior).reduce((s, x) => s + x.plazas, 0), fuera = lib.filter(x => x.exterior).reduce((s, x) => s + x.plazas, 0);
+    info = `<div class="aviso" style="margin:0">${act.length ? `Ese turno ya hay ${act.length} ${act.length === 1 ? 'reserva' : 'reservas'} (${act.reduce((s, r) => s + r.personas, 0)} personas). ` : 'Ese turno aún no hay reservas. '}Quedan ${dentro} sitios dentro y ${fuera} fuera.</div>`;
+    const ocupadas = {}; act.forEach(r => r.mesas.forEach(id => ocupadas[id] = r));
+    const pl = plazasDe(F.mesas);
+    plano = planoHTML({ ocupadas, marcadas: new Set(F.mesas), eligiendo: true, dato: 'rfmesa', lista: turno }) +
+      `<div class="fila-chips sel-mesas"><span>${F.mesas.length ? `<b>${esc(nombresMesas(F.mesas))}</b> · ${pl} ${pl === 1 ? 'sitio' : 'sitios'}${pl < F.personas ? ' <span class="pill pedir">faltan ' + (F.personas - pl) + '</span>' : ''}` : 'Sin mesa: se puede poner luego.'}</span>
+        <button type="button" class="chip" data-rfsugerir>Sugerir mesa</button>${F.mesas.length ? '<button type="button" class="chip" data-rfquitar>Quitar</button>' : ''}</div>`;
+  }
+  const prevHoja = document.querySelector('.hoja'), scroll = prevHoja ? prevHoja.scrollTop : 0;
+  const chip = (dato, valor, on, txt) => `<button type="button" class="chip" data-${dato}="${esc(valor)}" aria-pressed="${on}">${txt || esc(valor)}</button>`;
+  abrirHoja(`<h3>${F.id ? 'Reserva de ' + esc(F.nombre) : 'Nueva reserva'}</h3>
+    <div class="form form-res">
+      <div class="ancho"><div class="mesnav" style="margin:0 0 6px"><button type="button" data-rfmes="-1" aria-label="Mes anterior">‹</button><b>${MESES[m]} ${y}</b><button type="button" data-rfmes="1" aria-label="Mes siguiente">›</button></div>
+        <div class="cal cal-mini">${['L','M','X','J','V','S','D'].map(d => `<span class="dow">${d}</span>`).join('')}${celdas}</div></div>
+      <div class="ancho fila-chips"><span class="et">Turno</span>${TURNOS.map(t => chip('rfturno', t, F.turno === t, t === 'Comida' ? '☀ Comida' : '☾ Cena')).join('')}</div>
+      <div class="ancho fila-chips"><span class="et">Hora</span>${HORAS[F.turno].map(h => chip('rfhora', h, F.hora === h)).join('')}<input id="rf_hora" class="hora-libre" value="${esc(HORAS[F.turno].includes(F.hora) ? '' : F.hora)}" placeholder="otra" inputmode="numeric" maxlength="5"></div>
+      <div class="ancho fila-chips"><span class="et">Personas</span><span class="paso paso-res"><button type="button" data-rfpers="-1" aria-label="Una menos">−</button><input id="rf_pers" inputmode="numeric" value="${F.personas}" aria-label="Personas"><button type="button" data-rfpers="1" aria-label="Una más">+</button></span>
+        ${[2, 4, 6, 8, 10].map(n => chip('rfpersn', n, F.personas === n)).join('')}</div>
+      <div class="ancho fila-chips"><span class="et">Dónde</span>${PREFS.map(p => chip('rfpref', p, F.preferencia === p, p === 'Indiferente' ? 'Me da igual' : p)).join('')}</div>
+      ${info ? `<div class="ancho">${info}</div>` : ''}
+      ${F.estado === 'Cancelada' ? '' : `<div class="ancho"><span class="et">Mesa <small>(toca una o varias para juntarlas)</small></span>${plano}</div>`}
+      <label>Nombre<input id="rf_nombre" value="${esc(F.nombre)}" autocomplete="off" autocapitalize="words"></label>
+      <label>Teléfono<input id="rf_telefono" type="tel" value="${esc(F.telefono)}" autocomplete="off"></label>
+      <label class="ancho">Notas <small>(alergias, trona, cumpleaños…)</small><textarea id="rf_notas" rows="2">${esc(F.notas)}</textarea></label>
+      ${F.id ? `<div class="ancho fila-chips"><span class="et">Estado</span>${ESTADOS_R.map(e => chip('rfestado', e, F.estado === e)).join('')}</div>` : ''}
+    </div>
+    <p class="form-error" id="ferr" role="alert">${esc(err || '')}</p>
+    <div class="botones"><button class="btn sec peq" type="button" data-cerrar>Cancelar</button><button class="btn peq" type="button" data-rfguardar>${F.id ? 'Guardar cambios' : 'Guardar reserva'}</button></div>`);
+  const h = document.querySelector('.hoja'); if (h) h.scrollTop = scroll;   // al tocar algo, el formulario no vuelve arriba
+  if (!cargado && R.datos && !R.formCargando){   // otro mes: se cargan sus reservas para ver la ocupación
+    R.formCargando = true;
+    server('obtenerReservas', rangoMes(M)).then(d => { R.formCargando = false; if (S.res.form && S.res.formMes === M){ S.res.datos = d; S.res.cargado = rangoMes(M).desde; S.res.mes = M; leerFormReserva(); pintarFormReserva(); } })
+      .catch(() => { R.formCargando = false; });
+  }
+}
+async function guardarFormReserva(){
+  leerFormReserva();
+  const F = S.res.form;
+  if (!F.nombre.trim()) return pintarFormReserva('Falta el nombre.');
+  if (F.telefono.replace(/[^0-9]/g, '').length < 6) return pintarFormReserva('Falta el teléfono.');
+  if (F.hora && !/^\d{1,2}:\d{2}$/.test(F.hora)) return pintarFormReserva('La hora se escribe así: 21:30.');
+  const b = document.querySelector('[data-rfguardar]'); if (b){ b.disabled = true; b.textContent = 'Guardando…'; }
+  const f = deYmd(F.fecha), mes = new Date(f.getFullYear(), f.getMonth(), 1);
+  try {
+    const d = await server('guardarReserva', F, rangoMes(mes));
+    Object.assign(S.res, { datos: d, cargado: rangoMes(mes).desde, mes, sel: F.fecha, turno: F.turno, form: null });
+    cerrarHoja(); toast(F.id ? 'Reserva guardada' : 'Reserva apuntada'); render();
+  } catch(e){ pintarFormReserva(e.message); }
+}
+
+async function clickReservas(t){
+  const R = S.res, d = t.dataset;
+  if ('rnueva' in d){ formReserva(null); return true; }
+  if (d.rmes){ R.mes = new Date(R.mes.getFullYear(), R.mes.getMonth() + Number(d.rmes), 1); R.elegir = null; render(); return true; }
+  if (d.rdia){ R.sel = d.rdia; R.elegir = null; render(); return true; }
+  if (d.rturno){ R.turno = d.rturno; R.elegir = null; render(); return true; }
+  if (d.reditar){ formReserva(d.reditar); return true; }
+  if (d.rmesas){ const r = R.datos.reservas.find(x => x.id === d.rmesas); R.elegir = r.id; R.marcadas = [...r.mesas]; render();
+    const p = document.querySelector('.plano-res'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
+  if (d.rmesa){
+    const lista = reservasTurno(R.sel, R.turno), de = vivas(lista).find(r => r.mesas.includes(d.rmesa));
+    if (R.elegir){
+      if (de && de.id !== R.elegir){ toast('Esa mesa es de ' + de.nombre); return true; }
+      const s = new Set(R.marcadas); s.has(d.rmesa) ? s.delete(d.rmesa) : s.add(d.rmesa); R.marcadas = [...s]; render(); return true;
+    }
+    if (de){ const el = document.querySelector(`.tres[data-rid="${de.id}"]`); if (el){ el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('destaca'); setTimeout(() => el.classList.remove('destaca'), 1400); } }
+    else toast('Mesa ' + (mesaPorId(d.rmesa) || {}).nombre + ' libre · ' + (mesaPorId(d.rmesa) || {}).plazas + ' sitios');
+    return true;
+  }
+  if (d.relegir){
+    if (d.relegir === 'si' && !(await guardarMesas([{ id: R.elegir, mesas: R.marcadas || [] }]))) return true;
+    R.elegir = null; R.marcadas = []; render(); return true;
+  }
+  if ('rrepartir' in d){ preguntarReparto(); return true; }
+  if ('rrepartirsi' in d){ const a = (R.reparto || []).map(x => ({ id: x.id, mesas: x.mesas })); cerrarHoja(); if (await guardarMesas(a)) render(); return true; }
+  if ('rimprimir' in d){ imprimirCarteles(vivas(reservasTurno(R.sel, R.turno)).filter(r => r.mesas.length)); return true; }
+  if (d.rimprimir1){ imprimirCarteles([R.datos.reservas.find(x => x.id === d.rimprimir1)]); return true; }
+  // formulario
+  const F = R.form;
+  if (!F) return false;
+  if (d.rfmes){ leerFormReserva(); R.formMes = new Date(R.formMes.getFullYear(), R.formMes.getMonth() + Number(d.rfmes), 1); pintarFormReserva(); return true; }
+  if (d.rfdia){ leerFormReserva(); if (F.fecha !== d.rfdia) F.mesas = []; F.fecha = d.rfdia; pintarFormReserva(); return true; }
+  if (d.rfturno){ leerFormReserva(); if (F.turno !== d.rfturno){ if (HORAS[F.turno].includes(F.hora)) F.hora = ''; F.mesas = []; } F.turno = d.rfturno; pintarFormReserva(); return true; }
+  if (d.rfmesa){
+    leerFormReserva();
+    const de = vivas(R.datos.reservas).find(r => r.id !== F.id && r.fecha === F.fecha && r.turno === F.turno && r.mesas.includes(d.rfmesa));
+    if (de){ toast('Esa mesa ya es de ' + de.nombre); return true; }
+    F.mesas = F.mesas.includes(d.rfmesa) ? F.mesas.filter(x => x !== d.rfmesa) : [...F.mesas, d.rfmesa];
+    pintarFormReserva(); return true;
+  }
+  if ('rfsugerir' in d){
+    leerFormReserva();
+    const usadas = new Set(vivas(R.datos.reservas).filter(r => r.id !== F.id && r.fecha === F.fecha && r.turno === F.turno).flatMap(r => r.mesas));
+    const e = elegirPara(F.personas, F.preferencia, R.datos.mesas.filter(m => m.reservable && !usadas.has(m.id)));
+    if (!e){ toast('No queda sitio para ' + F.personas + ' en ese turno'); return true; }
+    F.mesas = e.g.map(m => m.id);
+    if (e.fuera) toast(F.preferencia === 'Fuera' ? 'Fuera no hay sitio: te propongo dentro' : 'Dentro no hay sitio: te propongo fuera');
+    pintarFormReserva(); return true;
+  }
+  if ('rfquitar' in d){ leerFormReserva(); F.mesas = []; pintarFormReserva(); return true; }
+  if (d.rfhora){ leerFormReserva(); F.hora = F.hora === d.rfhora ? '' : d.rfhora; pintarFormReserva(); return true; }
+  if (d.rfpers){ leerFormReserva(); F.personas = Math.max(1, Math.min(200, F.personas + Number(d.rfpers))); pintarFormReserva(); return true; }
+  if (d.rfpersn){ leerFormReserva(); F.personas = Number(d.rfpersn); pintarFormReserva(); return true; }
+  if (d.rfpref){ leerFormReserva(); F.preferencia = d.rfpref; pintarFormReserva(); return true; }
+  if (d.rfestado){ leerFormReserva(); F.estado = d.rfestado; pintarFormReserva(); return true; }
+  if ('rfguardar' in d){ await guardarFormReserva(); return true; }
+  return false;
+}
+
 /* Flecha de volver arriba: aparece al bajar en las listas largas */
 function mirarArriba(){
   const b = document.getElementById('btnArriba');
@@ -1419,6 +1845,7 @@ function atras(){
   const modal = document.getElementById('modal');
   if (modal.innerHTML){ S.salida = null; cerrarHoja(); return; }
   if (S.pantalla === 'recepcion' && S.recep){ salirCon(volverLista); return; }
+  if (S.pantalla === 'reservas' && S.res.elegir){ S.res.elegir = null; S.res.marcadas = []; render(); return; }
   if (S.pantalla !== 'entrar' && S.pantalla !== 'inicio'){ salirCon(() => ir('inicio')); return; }
   // en la pantalla de inicio o de entrada no hace nada
 }
@@ -1427,6 +1854,21 @@ try {
   history.pushState({ eol: 'app' }, '');
   window.addEventListener('popstate', () => { history.pushState({ eol: 'app' }, ''); atras(); });
 } catch(e){}
+
+/* Cierre de sesión tras 5 minutos sin tocar la app (también si se queda en segundo plano) */
+const INACTIVIDAD_MS = 5 * 60 * 1000;
+let ultimaActividad = Date.now();
+const actividad = () => { ultimaActividad = Date.now(); };
+['pointerdown', 'keydown', 'input', 'wheel', 'touchmove'].forEach(ev => document.addEventListener(ev, actividad, { capture: true, passive: true }));
+window.addEventListener('scroll', actividad, { passive: true });
+function mirarInactividad(){
+  if (!S.cred){ ultimaActividad = Date.now(); return; }
+  if (Date.now() - ultimaActividad < INACTIVIDAD_MS) return;
+  if (Object.keys(S.borrador).length) guardarBorrador();   // el recuento a medias se queda guardado en el aparato
+  salir('Sesión cerrada tras 5 minutos sin usar la app.');
+}
+setInterval(mirarInactividad, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) mirarInactividad(); });
 
 window.addEventListener('beforeunload', e => { if (Object.keys(S.borrador).length){ e.preventDefault(); e.returnValue = ''; } });
 arrancar();
