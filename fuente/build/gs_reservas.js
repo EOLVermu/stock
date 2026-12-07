@@ -17,10 +17,11 @@ let n=0; const dos=x=>String(x).padStart(2,'0');
 global.Utilities={formatDate:(d,tz,f)=> f==='HH:mm' ? dos(d.getHours())+':'+dos(d.getMinutes())
   : f==='yyyy-MM-dd' ? d.getFullYear()+'-'+dos(d.getMonth()+1)+'-'+dos(d.getDate()) : '261207'+String(++n).padStart(6,'0')};
 global.Session={getScriptTimeZone:()=> 'Europe/Madrid'};
-eval(fs.readFileSync('../out/Code.gs','utf8')+';global.T={obtenerReservas,guardarReserva,asignarMesas,doPost,usuarios_}');
+eval(fs.readFileSync('../out/Code.gs','utf8')+';global.T={obtenerReservas,guardarReserva,asignarMesas,doPost,usuarios_,guardarUsuario,entrar}');
 let fallos=0;
 const ok=(nombre,f)=>{try{const r=f(); console.log('OK  ',nombre); return r;}catch(e){fallos++; console.log('FALLO',nombre,'→',e.message);}};
 const debeFallar=(nombre,f,texto)=>{try{f(); fallos++; console.log('FALLO',nombre,'(no ha dado error)');}catch(e){ if(texto && !e.message.includes(texto)){fallos++; console.log('FALLO',nombre,'→ error inesperado:',e.message);} else console.log('OK  ',nombre,'→',e.message);}};
+S.Usuarios.push(['Básica Uno','1111','Básico','SÍ'],['Básica Dos','2222','Básico','SÍ']);   // usuarias de prueba
 const adm=T.usuarios_().find(u=>u.rol==='Administrador'&&u.activo&&u.pin), bas=T.usuarios_().find(u=>u.rol!=='Administrador'&&u.activo&&u.pin);
 const A={nombre:adm.nombre,pin:adm.pin}, B=bas?{nombre:bas.nombre,pin:bas.pin}:null;
 const R={desde:'2026-12-01',hasta:'2026-12-31'};
@@ -53,4 +54,18 @@ ok('por la API (doPost)',()=>{ const o=JSON.parse(T.doPost({postData:{contents:J
 d=T.obtenerReservas(A,{desde:'2026-12-13',hasta:'2026-12-13'});
 if (d.reservas.length!==1){fallos++; console.log('FALLO rango');}
 console.log('   hoja Reservas:', S.Reservas.length-1, 'filas; cabecera:', S.Reservas[0].join(' | '));
+// Permiso de Reservas para un básico
+if (B){
+  const otros=T.usuarios_().filter(u=>u.rol!=='Administrador'&&u.activo&&u.pin&&u.nombre!==B.nombre);
+  ok('admin da permiso a '+B.nombre,()=>T.guardarUsuario(A,{original:B.nombre,nombre:B.nombre,rol:'Básico',activo:true,pin:'',reservas:true}));
+  console.log('   cabecera Usuarios:', S.Usuarios[0].join(' | '));
+  const e=ok('entrar devuelve el permiso',()=>T.entrar({pin:B.pin}));
+  if (!e || !e.usuario.reservas){fallos++; console.log('FALLO entrar sin reservas:true');}
+  ok('básico con permiso ve reservas',()=>T.obtenerReservas(B,R));
+  ok('básico con permiso guarda',()=>T.guardarReserva(B,{fecha:'2026-12-20',turno:'Comida',hora:'14:00',personas:2,nombre:'Prueba básica',telefono:'600999888'},R));
+  if (otros[0]) debeFallar('otro básico sigue sin permiso',()=>T.obtenerReservas({nombre:otros[0].nombre,pin:otros[0].pin},R),'permiso');
+  debeFallar('básico con permiso no entra en cosas de admin',()=>T.guardarUsuario(B,{original:B.nombre,nombre:B.nombre,rol:'Administrador'}),'administrador');
+  ok('quitar permiso',()=>T.guardarUsuario(A,{original:B.nombre,nombre:B.nombre,rol:'Básico',activo:true,pin:'',reservas:false}));
+  debeFallar('sin permiso otra vez',()=>T.obtenerReservas(B,R),'permiso');
+}
 console.log(fallos ? fallos+' FALLOS' : 'TODO BIEN'); process.exit(fallos?1:0);

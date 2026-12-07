@@ -227,11 +227,16 @@ function letra_(n) { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s 
 function usuarios_() {
   return leerTabla_(HOJA.USUARIOS, 'Nombre').map(u => ({
     _fila: u._fila, nombre: txt_(u['Nombre']), pin: txt_(u['PIN']).replace(/\.0$/, ''),
-    rol: norm_(u['Rol']) === 'administrador' ? ADMIN : BASICO, activo: esActivo_(u['Activo'])
+    rol: norm_(u['Rol']) === 'administrador' ? ADMIN : BASICO, activo: esActivo_(u['Activo']),
+    reservas: /^s[ií]$/i.test(txt_(u['Reservas']).trim())   // básicos con permiso para Reservas (columna opcional)
   }));
 }
 
-/** Comprueba nombre + PIN en cada llamada. Devuelve {nombre, rol} o lanza error */
+/** Lo que el cliente sabe de quien entra */
+function quien_(u) { return { nombre: u.nombre, rol: u.rol, reservas: u.rol === ADMIN || u.reservas }; }
+
+/** Comprueba nombre + PIN en cada llamada. Devuelve {nombre, rol, reservas} o lanza error.
+ *  soloAdmin: true = solo administradores; 'reservas' = administradores o usuarios con permiso de Reservas. */
 function auth_(cred, soloAdmin) {
   if (!cred || !cred.nombre) throw new Error('SESION: Vuelve a entrar con tu nombre y PIN.');
   // Bloqueo por intentos fallidos: tras MAX_FALLOS seguidos, ese nombre queda bloqueado MIN_BLOQUEO minutos
@@ -246,8 +251,10 @@ function auth_(cred, soloAdmin) {
     throw new Error('SESION: Nombre o PIN incorrectos.');
   }
   if (fallos) cache.remove(clave);
-  if (soloAdmin && u.rol !== ADMIN) throw new Error('Solo un administrador puede hacer esto.');
-  return { nombre: u.nombre, rol: u.rol };
+  if (soloAdmin === 'reservas') {
+    if (u.rol !== ADMIN && !u.reservas) throw new Error('No tienes permiso para Reservas. Pídeselo a un administrador.');
+  } else if (soloAdmin && u.rol !== ADMIN) throw new Error('Solo un administrador puede hacer esto.');
+  return quien_(u);
 }
 
 /** Entrar: valida y devuelve el usuario y los datos de su rol */
@@ -272,7 +279,7 @@ function authPin_(cred) {
     throw new Error('SESION: PIN incorrecto.');
   }
   if (fallos) cache.remove(clave);
-  return { nombre: quienes[0].nombre, rol: quienes[0].rol };
+  return quien_(quienes[0]);
 }
 
 /* ---------- Lectura ---------- */
@@ -314,7 +321,7 @@ function datos_(u) {
   if (esAdmin) {
     out.caja = caja_();
     out.config = config_();
-    out.usuarios = usuarios_().map(x => ({ nombre: x.nombre, rol: x.rol, activo: x.activo, tienePin: x.pin !== '' }));
+    out.usuarios = usuarios_().map(x => ({ nombre: x.nombre, rol: x.rol, activo: x.activo, tienePin: x.pin !== '', reservas: x.reservas }));
   }
   return out;
 }
@@ -521,12 +528,19 @@ function guardarUsuario(cred, u) {
     }
     const obj = { 'Nombre': nombre, 'Rol': rol, 'Activo': activo };
     if (pin) obj['PIN'] = pin;
+    if (u.reservas !== undefined) {
+      if (!('Reservas' in cab.idx)) {   // la columna se crea la primera vez que hace falta
+        sh.getRange(1, cab.lista.length + 1).setValue('Reservas').setFontWeight('bold');
+        cab.idx['Reservas'] = cab.lista.length; cab.lista.push('Reservas');
+      }
+      obj['Reservas'] = (rol !== ADMIN && u.reservas) ? 'SÍ' : '';
+    }
     sh.getRange(fila, col_(cab, 'PIN') + 1).setNumberFormat('@');
     escribirFila_(sh, cab, fila, obj);
     // Si me cambio a mí mismo, el cliente necesita las credenciales nuevas
     const soyYo = norm_(u.original) === norm_(yo.nombre);
     const nuevaCred = soyYo ? { nombre, pin: pin || txt_(cred.pin) } : null;
-    const yoAhora = soyYo ? { nombre, rol } : yo;
+    const yoAhora = soyYo ? { nombre, rol, reservas: rol === ADMIN || !!u.reservas } : yo;
     return { datos: datos_(yoAhora), cred: nuevaCred };
   });
 }
@@ -950,7 +964,7 @@ function reservasDe_(rango) {
 }
 
 function obtenerReservas(cred, rango) {
-  auth_(cred, true);
+  auth_(cred, 'reservas');
   return reservasDe_(rango);
 }
 
@@ -987,7 +1001,7 @@ function escribirReserva_(sh, cab, fila, r, u, nueva) {
  * Si cambia el día o el turno, o se cancela, se le quitan las mesas.
  */
 function guardarReserva(cred, r, rango) {
-  const u = auth_(cred, true);
+  const u = auth_(cred, 'reservas');
   return conBloqueo_(() => {
     const x = {
       id: txt_(r.id), fecha: txt_(r.fecha), turno: txt_(r.turno), hora: txt_(r.hora).slice(0, 5),
@@ -1033,7 +1047,7 @@ function guardarReserva(cred, r, rango) {
 
 /** Reparto de mesas: asignaciones = [{id, mesas: [IDs de mesa]}] (todas de reservas existentes) */
 function asignarMesas(cred, asignaciones, rango) {
-  const u = auth_(cred, true);
+  const u = auth_(cred, 'reservas');
   return conBloqueo_(() => {
     if (!Array.isArray(asignaciones) || !asignaciones.length) return reservasDe_(rango);
     const sh = asegurar_(HOJA.RESERVAS);

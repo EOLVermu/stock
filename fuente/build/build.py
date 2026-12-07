@@ -45,7 +45,9 @@ window.DEMO_DATOS = %s;
   const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
   function auth(c, admin){ const u = U.find(x => c && norm(x.nombre) === norm(c.nombre));
     if (!u || !u.activo || u.pin !== String(c.pin)) throw new Error('SESION: Nombre o PIN incorrectos.');
-    if (admin && u.rol !== 'Administrador') throw new Error('Solo un administrador puede hacer esto.'); return {nombre:u.nombre, rol:u.rol}; }
+    if (admin === 'reservas'){ if (u.rol !== 'Administrador' && !u.reservas) throw new Error('No tienes permiso para Reservas. Pídeselo a un administrador.'); }
+    else if (admin && u.rol !== 'Administrador') throw new Error('Solo un administrador puede hacer esto.');
+    return {nombre:u.nombre, rol:u.rol, reservas: u.rol === 'Administrador' || !!u.reservas}; }
   D.pedidos = D.pedidos || []; D.caja = D.caja || [];
   /* Reservas de ejemplo alrededor de hoy */
   const MESAS = [{"id": "M17", "zona": "Barra", "nombre": "B1", "forma": "redonda", "x": 4, "y": 19, "ancho": 8, "alto": 8, "plazas": 1, "exterior": false, "reservable": true}, {"id": "M19", "zona": "Barra", "nombre": "B2", "forma": "redonda", "x": 20, "y": 19, "ancho": 8, "alto": 8, "plazas": 1, "exterior": false, "reservable": true}, {"id": "M20", "zona": "Barra", "nombre": "B3", "forma": "redonda", "x": 30, "y": 19, "ancho": 8, "alto": 8, "plazas": 1, "exterior": false, "reservable": true}, {"id": "M21", "zona": "Barra", "nombre": "B4", "forma": "redonda", "x": 30, "y": 10, "ancho": 8, "alto": 8, "plazas": 1, "exterior": false, "reservable": true}, {"id": "M22", "zona": "Barra", "nombre": "B5", "forma": "redonda", "x": 30, "y": 1, "ancho": 8, "alto": 8, "plazas": 1, "exterior": false, "reservable": true}, {"id": "M23", "zona": "Barra", "nombre": "B7", "forma": "redonda", "x": 43, "y": 1, "ancho": 8, "alto": 8, "plazas": 1, "exterior": false, "reservable": true}, {"id": "M24", "zona": "Barra", "nombre": "B8", "forma": "redonda", "x": 52, "y": 1, "ancho": 8, "alto": 8, "plazas": 1, "exterior": false, "reservable": true}, {"id": "M25", "zona": "Barra", "nombre": "B9", "forma": "redonda", "x": 61, "y": 1, "ancho": 8, "alto": 8, "plazas": 1, "exterior": false, "reservable": true}, {"id": "M26", "zona": "Barra", "nombre": "B10", "forma": "redonda", "x": 70, "y": 1, "ancho": 8, "alto": 8, "plazas": 1, "exterior": false, "reservable": true}, {"id": "M05", "zona": "Sala", "nombre": "1", "forma": "cuadrada", "x": 7, "y": 15, "ancho": 10, "alto": 10, "plazas": 3, "exterior": false, "reservable": true}, {"id": "M06", "zona": "Sala", "nombre": "2", "forma": "cuadrada", "x": 24, "y": 15, "ancho": 10, "alto": 10, "plazas": 2, "exterior": false, "reservable": true}, {"id": "M07", "zona": "Sala", "nombre": "3", "forma": "cuadrada", "x": 40, "y": 15, "ancho": 10, "alto": 10, "plazas": 3, "exterior": false, "reservable": true}, {"id": "M27", "zona": "Sala", "nombre": "2-BIS", "forma": "cuadrada", "x": 24, "y": 5, "ancho": 10, "alto": 10, "plazas": 3, "exterior": false, "reservable": true}, {"id": "M10", "zona": "Terraza", "nombre": "T1", "forma": "cuadrada", "x": 5, "y": 25, "ancho": 8, "alto": 8, "plazas": 4, "exterior": true, "reservable": true}, {"id": "M11", "zona": "Terraza", "nombre": "T2", "forma": "cuadrada", "x": 16, "y": 25, "ancho": 8, "alto": 8, "plazas": 4, "exterior": true, "reservable": true}, {"id": "M12", "zona": "Terraza", "nombre": "T3", "forma": "cuadrada", "x": 27, "y": 25, "ancho": 8, "alto": 8, "plazas": 4, "exterior": true, "reservable": true}, {"id": "M13", "zona": "Terraza", "nombre": "T4", "forma": "cuadrada", "x": 38, "y": 25, "ancho": 8, "alto": 8, "plazas": 4, "exterior": true, "reservable": true}, {"id": "M14", "zona": "Terraza", "nombre": "T17", "forma": "barril", "x": 4, "y": 45, "ancho": 8, "alto": 8, "plazas": 2, "exterior": true, "reservable": true}, {"id": "M15", "zona": "Terraza", "nombre": "T18", "forma": "barril", "x": 18, "y": 45, "ancho": 8, "alto": 8, "plazas": 2, "exterior": true, "reservable": true}, {"id": "M16", "zona": "Terraza", "nombre": "T5", "forma": "cuadrada", "x": 64, "y": 25, "ancho": 8, "alto": 8, "plazas": 4, "exterior": true, "reservable": true}, {"id": "M28", "zona": "Terraza", "nombre": "T8", "forma": "cuadrada", "x": 77, "y": 25, "ancho": 8, "alto": 8, "plazas": 4, "exterior": true, "reservable": true}, {"id": "M29", "zona": "Terraza", "nombre": "T9", "forma": "cuadrada", "x": 89, "y": 25, "ancho": 8, "alto": 8, "plazas": 4, "exterior": true, "reservable": true}, {"id": "M30", "zona": "Terraza", "nombre": "T6", "forma": "cuadrada", "x": 64, "y": 12, "ancho": 8, "alto": 8, "plazas": 4, "exterior": true, "reservable": true}, {"id": "M31", "zona": "Terraza", "nombre": "T7", "forma": "cuadrada", "x": 77, "y": 12, "ancho": 8, "alto": 8, "plazas": 4, "exterior": true, "reservable": true}, {"id": "M32", "zona": "Terraza", "nombre": "T10", "forma": "cuadrada", "x": 89, "y": 12, "ancho": 8, "alto": 8, "plazas": 4, "exterior": true, "reservable": true}, {"id": "M33", "zona": "Terraza", "nombre": "T11", "forma": "barril", "x": 4, "y": 2, "ancho": 8, "alto": 8, "plazas": 2, "exterior": true, "reservable": true}, {"id": "M34", "zona": "Terraza", "nombre": "T12", "forma": "barril", "x": 14, "y": 2, "ancho": 8, "alto": 8, "plazas": 2, "exterior": true, "reservable": true}, {"id": "M35", "zona": "Terraza", "nombre": "T13", "forma": "barril", "x": 24, "y": 2, "ancho": 8, "alto": 8, "plazas": 2, "exterior": true, "reservable": true}, {"id": "M36", "zona": "Terraza", "nombre": "T14", "forma": "barril", "x": 34, "y": 2, "ancho": 8, "alto": 8, "plazas": 2, "exterior": true, "reservable": true}, {"id": "M37", "zona": "Terraza", "nombre": "T15", "forma": "barril", "x": 44, "y": 2, "ancho": 8, "alto": 8, "plazas": 2, "exterior": true, "reservable": true}, {"id": "M38", "zona": "Terraza", "nombre": "T16", "forma": "barril", "x": 54, "y": 2, "ancho": 8, "alto": 8, "plazas": 2, "exterior": true, "reservable": true}, {"id": "M39", "zona": "Terraza", "nombre": "T19", "forma": "barril", "x": 1, "y": 13, "ancho": 8, "alto": 8, "plazas": 2, "exterior": true, "reservable": true}];
@@ -63,14 +65,14 @@ window.DEMO_DATOS = %s;
   function resDe(rg){ return JSON.parse(JSON.stringify({ mesas: MESAS, reservas: RES.filter(r => r.fecha >= rg.desde && r.fecha <= rg.hasta), desde: rg.desde, hasta: rg.hasta })); }
   function datos(u){ const x = JSON.parse(JSON.stringify(D)); x.usuario = u;
     x.pedidos = x.pedidos.filter(p => p.estado === 'Pendiente' || p.estado === 'Parcial');
-    if (u.rol === 'Administrador') x.usuarios = U.map(v => ({nombre:v.nombre, rol:v.rol, activo:v.activo, tienePin:!!v.pin}));
+    if (u.rol === 'Administrador') x.usuarios = U.map(v => ({nombre:v.nombre, rol:v.rol, activo:v.activo, tienePin:!!v.pin, reservas:!!v.reservas}));
     else { x.productos = x.productos.filter(p => p.activo !== false).map(p => { delete p.precio; return p; }); delete x.config; delete x.caja; }
     return x; }
   const api = {
     usuariosPublicos(){ return U.filter(u => u.activo).map(u => ({ nombre: u.nombre, largo: String(u.pin).length })); },
     entrar(c){ let u;
       if (c && c.nombre) u = auth(c);
-      else { const q = U.filter(x => x.activo && x.pin === String(c && c.pin)); if (q.length !== 1) throw new Error('SESION: PIN incorrecto.'); u = {nombre:q[0].nombre, rol:q[0].rol}; }
+      else { const q = U.filter(x => x.activo && x.pin === String(c && c.pin)); if (q.length !== 1) throw new Error('SESION: PIN incorrecto.'); u = {nombre:q[0].nombre, rol:q[0].rol, reservas: q[0].rol === 'Administrador' || !!q[0].reservas}; }
       return {usuario:u, datos:datos(u)}; },
     obtenerDatos(c){ return datos(auth(c)); },
     guardarRecuento(c, pl){ const u = auth(c), now = new Date().toISOString();
@@ -106,9 +108,9 @@ window.DEMO_DATOS = %s;
       if (!restantes && (o.rol !== 'Administrador' || o.activo === false)) throw new Error('Tiene que quedar al menos un administrador activo.');
       let u = U.find(x => norm(x.nombre) === norm(o.original));
       if (!u){ if (!o.pin) throw new Error('Pon un PIN de ' + largo + ' números para el usuario nuevo.'); u = {}; U.push(u); }
-      Object.assign(u, {nombre:o.nombre, rol:o.rol, activo:o.activo !== false}); if (o.pin) u.pin = o.pin;
+      Object.assign(u, {nombre:o.nombre, rol:o.rol, activo:o.activo !== false, reservas: o.rol !== 'Administrador' && !!o.reservas}); if (o.pin) u.pin = o.pin;
       const soyYo = norm(o.original) === norm(yo.nombre);
-      return { datos: datos(soyYo ? {nombre:u.nombre, rol:u.rol} : yo), cred: soyYo ? {nombre:u.nombre, pin:u.pin} : null }; },
+      return { datos: datos(soyYo ? {nombre:u.nombre, rol:u.rol, reservas: u.rol === 'Administrador' || u.reservas} : yo), cred: soyYo ? {nombre:u.nombre, pin:u.pin} : null }; },
     guardarProveedor(c, o){ const u = auth(c, true);
       if (!o.nombre) throw new Error('Falta el nombre del proveedor.');
       if (D.proveedores.some(x => norm(x.nombre) === norm(o.nombre) && x.id !== o.id)) throw new Error('Ya existe un proveedor con ese nombre.');
@@ -129,8 +131,8 @@ window.DEMO_DATOS = %s;
       let p = D.productos.find(x => x.id === o.id);
       if (!p){ p = {id:'P' + String(D.productos.length + 1).padStart(3,'0'), actual:'', aPedir:'', ultimaCuenta:'', contadoPor:'', precioFecha:'', ultimoPedido:''}; D.productos.push(p); }
       Object.assign(p, o, {id:p.id}); return datos(u); },
-    obtenerReservas(c, rg){ auth(c, true); return resDe(rg); },
-    guardarReserva(c, r, rg){ auth(c, true);
+    obtenerReservas(c, rg){ auth(c, 'reservas'); return resDe(rg); },
+    guardarReserva(c, r, rg){ auth(c, 'reservas');
       if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(r.fecha || '')) throw new Error('Elige el día.');
       if (!r.nombre || !String(r.nombre).trim()) throw new Error('Falta el nombre.');
       if (String(r.telefono || '').replace(/[^0-9]/g, '').length < 6) throw new Error('Falta el teléfono.');
@@ -143,7 +145,7 @@ window.DEMO_DATOS = %s;
       if (antes){ x.mesas = x.estado === 'Cancelada' ? [] : dadas || ((antes.fecha !== x.fecha || antes.turno !== x.turno) ? [] : antes.mesas); Object.assign(antes, x); }
       else { x.mesas = x.estado === 'Cancelada' ? [] : dadas || []; RES.push(x); }
       const o = resDe(rg); o.id = x.id; return o; },
-    asignarMesas(c, asg, rg){ auth(c, true);
+    asignarMesas(c, asg, rg){ auth(c, 'reservas');
       asg.forEach(a => { const r = RES.find(y => y.id === a.id); if (!r) throw new Error('Una de las reservas ya no existe.');
         const otra = RES.find(y => y !== r && y.fecha === r.fecha && y.turno === r.turno && y.estado !== 'Cancelada' && !asg.some(b => b.id === y.id) && y.mesas.some(m => a.mesas.includes(m)));
         if (otra) throw new Error('Una de esas mesas ya está en la reserva de ' + otra.nombre + '.'); });

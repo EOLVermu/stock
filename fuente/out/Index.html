@@ -377,7 +377,7 @@ const SECCIONES = {
   precios: { titulo: 'Precios', admin: true },
   recepcion: { titulo: 'Recepción', admin: false },
   caja: { titulo: 'Caja', admin: true },
-  reservas: { titulo: 'Reservas', admin: true },
+  reservas: { titulo: 'Reservas', permiso: 'reservas' },   // administradores y básicos con permiso
   admin: { titulo: 'Administración', admin: true }
 };
 
@@ -399,6 +399,7 @@ const ls = {
 // La sesión vive solo en memoria: cada vez que se abre la app pide usuario y PIN.
 try { localStorage.removeItem('eol_cred'); } catch(e){}
 const esAdmin = () => S.usuario && S.usuario.rol === 'Administrador';
+const puedeReservas = () => esAdmin() || !!(S.usuario && S.usuario.reservas);
 
 /* ===================== Servidor ===================== */
 // Dentro de Google se usa google.script.run. Si la pantalla está alojada en otra web,
@@ -547,7 +548,7 @@ function render(){
   if (S.pantalla === 'inicio') return vistaInicio(app);
   if (!S.datos) return;
   const sec = SECCIONES[S.pantalla];
-  if (!sec || (sec.admin && !esAdmin())){ S.pantalla = 'inicio'; return render(); }
+  if (!sec || (sec.admin && !esAdmin()) || (sec.permiso === 'reservas' && !puedeReservas())){ S.pantalla = 'inicio'; return render(); }
   if (!document.getElementById('vista')){
     app.innerHTML = `<header class="top"><div class="wrap">
         <button class="volver" type="button" data-ir="inicio" aria-label="Volver al inicio">
@@ -620,10 +621,10 @@ function vistaInicio(app){
     <nav class="menu" aria-label="Secciones">
       <button type="button" class="prin" data-ir="almacen"><b>ALMACÉN</b><span>${pend ? pend + ' sin guardar' : sinContar ? sinContar + ' sin contar esta semana' : 'Todo contado'}</span></button>
       <button type="button" data-ir="recepcion"><b>RECEPCIÓN</b><span>${nPed ? nPed + (nPed === 1 ? ' pedido por recibir' : ' pedidos por recibir') : 'Nada por recibir'}</span></button>
+      ${puedeReservas() ? '<button type="button" data-ir="reservas"><b>RESERVAS</b><span>Mesas y reservas</span></button>' : ''}
       ${esAdmin() ? `
       <button type="button" data-ir="pedido"><b>PEDIDO</b><span>${porPedir ? porPedir + ' productos por pedir' : 'Nada pendiente'}</span></button>
       <button type="button" data-ir="precios"><b>PRECIOS</b><span>${conPrecio} de ${activos.length} con precio</span></button>
-      <button type="button" data-ir="reservas"><b>RESERVAS</b><span>Mesas y reservas</span></button>
       <button type="button" data-ir="caja"><b>CAJA</b><span>${cajaHoy ? 'Hoy: ' + eur(cajaHoy.total) : 'Hoy sin apuntar'}</span></button>
       <button type="button" data-ir="admin"><b>ADMINISTRACIÓN</b><span>Usuarios y altas</span></button>` : ''}
     </nav>
@@ -820,9 +821,9 @@ function vistaAdmin(){
   let cuerpo = '';
   if (t === 'usuarios'){
     const us = D.usuarios || [];
-    cuerpo = `<div class="cab-lista"><p>${us.filter(u => u.activo).length} activos. Básico: solo Almacén. Administrador: todo.</p><button class="btn peq" type="button" data-nuevo="usuario">Nuevo usuario</button></div>
+    cuerpo = `<div class="cab-lista"><p>${us.filter(u => u.activo).length} activos. Básico: Almacén y Recepción (y Reservas si se le da permiso). Administrador: todo.</p><button class="btn peq" type="button" data-nuevo="usuario">Nuevo usuario</button></div>
       ${us.map(u => `<button type="button" class="reg ${u.activo ? '' : 'inactivo'}" data-editar-usuario="${esc(u.nombre)}">
-        <span class="t"><b>${esc(u.nombre)}</b><small>${u.activo ? (u.tienePin ? 'Con PIN' : 'Sin PIN: no puede entrar') : 'Desactivado'}</small></span>
+        <span class="t"><b>${esc(u.nombre)}</b><small>${u.activo ? (u.tienePin ? 'Con PIN' : 'Sin PIN: no puede entrar') : 'Desactivado'}${u.rol !== 'Administrador' && u.reservas ? ' · Reservas' : ''}</small></span>
         <span class="pill ${u.rol === 'Administrador' ? 'admin' : 'rol'}">${esc(u.rol)}</span><span class="chev">›</span></button>`).join('')}`;
   } else if (t === 'proveedores'){
     const q = sinAcentos(S.filtro.q.trim());
@@ -925,16 +926,18 @@ function formUsuario(nombre){
       <label class="ancho">Nombre<input id="u_nombre" value="${esc(u.nombre)}" required autocomplete="off"></label>
       <label>Rol<select id="u_rol">${opciones(['Básico','Administrador'], u.rol)}</select></label>
       <label>${nuevo ? 'PIN' : 'PIN nuevo'} <small id="u_pin_ayuda">(${u.rol === 'Administrador' ? 6 : 4} números)</small><input id="u_pin" inputmode="numeric" pattern="[0-9]{${u.rol === 'Administrador' ? 6 : 4}}" maxlength="${u.rol === 'Administrador' ? 6 : 4}" autocomplete="off" placeholder="${nuevo ? '' : '••••'}"></label>
+      <div class="ancho" id="u_res_caja"${u.rol === 'Administrador' ? ' hidden' : ''}>${casilla('u_reservas', 'Puede usar Reservas', !!u.reservas)}</div>
       ${nuevo ? '' : casilla('u_activo', 'Activo (puede entrar en la app)', u.activo)}
       ${botonesForm()}
     </form>`);
   document.getElementById('u_rol').onchange = ev => {
     const n = ev.target.value === 'Administrador' ? 6 : 4, i = document.getElementById('u_pin');
     i.maxLength = n; i.pattern = '[0-9]{' + n + '}'; document.getElementById('u_pin_ayuda').textContent = '(' + n + ' números)';
+    document.getElementById('u_res_caja').hidden = ev.target.value === 'Administrador';
   };
   document.getElementById('fUsuario').onsubmit = async ev => {
     ev.preventDefault();
-    const obj = { original: ev.target.dataset.original, nombre: val('u_nombre'), rol: val('u_rol'), pin: val('u_pin'), activo: nuevo ? true : document.getElementById('u_activo').checked };
+    const obj = { original: ev.target.dataset.original, nombre: val('u_nombre'), rol: val('u_rol'), pin: val('u_pin'), activo: nuevo ? true : document.getElementById('u_activo').checked, reservas: document.getElementById('u_reservas').checked };
     await enviarForm(async () => {
       const r = await server('guardarUsuario', obj);
       if (r.cred){ S.cred = r.cred; }
