@@ -1109,9 +1109,26 @@ function enviarAImpresora(cred, ids, opciones) {
   });
 }
 
+/** El programa de la impresora (bandeja de Windows) entra con su clave propia, sin PIN.
+ *  La clave está en Propiedades del script (TOKEN_IMPRESORA) y solo sirve para recoger tickets. */
+function authImpresora_(cred) {
+  const t = PropertiesService.getScriptProperties().getProperty('TOKEN_IMPRESORA');
+  if (!t || txt_(cred.impresora) !== t) throw new Error('SESION: La clave de la impresora no vale.');
+}
+
+const DIAS_ = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const MESES_ = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** Lo que va en cada ticket, ya escrito (el programa de Windows solo lo dibuja) */
+function lineasTicket_(r, nombres) {
+  const [a, m, d] = r.fecha.split('-').map(Number), f = new Date(a, m - 1, d);
+  const mesas = r.mesas.map(id => nombres[id] || id).sort((x, y) => String(x).localeCompare(String(y), 'es', { numeric: true })).join('-');
+  return { mesa: 'Mesa ' + mesas, nombre: r.nombre, fecha: DIAS_[f.getDay()] + ', ' + d + ' de ' + MESES_[m - 1],
+    detalle: r.turno + (r.hora ? ' · ' + r.hora : '') + ' · ' + r.personas + (r.personas === 1 ? ' persona' : ' personas') };
+}
+
 /** Lo llama el ordenador de la impresora: devuelve lo pendiente y lo marca como impreso. */
 function tomarImpresiones(cred) {
-  auth_(cred, 'reservas');
+  if (cred && cred.impresora) authImpresora_(cred); else auth_(cred, 'reservas');
   const cache = CacheService.getScriptCache();
   cache.put('impresora_vista', String(Date.now()), 21600);
   if (cache.get('impresion_pendiente') === '0') return { trabajos: [] };
@@ -1134,6 +1151,9 @@ function tomarImpresiones(cred) {
     const todas = {};
     reservasTodas_().forEach(r => { const c = Object.assign({}, r); delete c._fila; todas[c.id] = c; });
     trabajos.forEach(t => { t.reservas = t.ids.map(id => todas[id]).filter(r => r && r.estado !== 'Cancelada' && r.mesas.length); delete t.ids; });
-    return { trabajos: trabajos.filter(t => t.reservas.length), mesas: mesas_() };
+    const mesas = mesas_(), nombres = {};
+    mesas.forEach(m => { nombres[m.id] = m.nombre; });
+    trabajos.forEach(t => { t.tickets = t.reservas.map(r => lineasTicket_(r, nombres)); });
+    return { trabajos: trabajos.filter(t => t.reservas.length), mesas: mesas };
   });
 }

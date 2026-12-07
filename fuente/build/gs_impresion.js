@@ -17,6 +17,7 @@ let n=0; const dos=x=>String(x).padStart(2,'0');
 global.Utilities={formatDate:(d,tz,f)=> f==='HH:mm' ? dos(d.getHours())+':'+dos(d.getMinutes())
   : f==='yyyy-MM-dd' ? d.getFullYear()+'-'+dos(d.getMonth()+1)+'-'+dos(d.getDate()) : '261207'+String(++n).padStart(6,'0')};
 global.Session={getScriptTimeZone:()=> 'Europe/Madrid'};
+const P={}; global.PropertiesService={getScriptProperties:()=>({getProperty:k=>P[k]??null,setProperty:(k,v)=>{P[k]=v}})};
 eval(fs.readFileSync('../out/Code.gs','utf8')+';global.T={obtenerReservas,guardarReserva,asignarMesas,doPost,usuarios_,guardarUsuario,entrar,enviarAImpresora,tomarImpresiones}');
 let fallos=0;
 const ok=(nombre,f)=>{try{const r=f(); console.log('OK  ',nombre); return r;}catch(e){fallos++; console.log('FALLO',nombre,'→',e.message);}};
@@ -44,5 +45,13 @@ r=ok('con impresora conectada',()=>T.enviarAImpresora(A,[ana.id],{soloSiConectad
 S.Impresiones.push(['Iviejo',new Date(Date.now()-13*3600e3),'Admin',ana.id,'Pendiente','']); C['impresion_pendiente']='1';
 r=T.tomarImpresiones(A); console.log('    con uno viejo: trabajos',r.trabajos.length,'| estados',S.Impresiones.slice(1).map(f=>f[4]).join(','));
 if(r.trabajos.length!==1){fallos++;console.log('FALLO caducado');}
+// programa de Windows con clave
+debeFallar('clave mala',()=>T.tomarImpresiones({impresora:'x'}),'clave');
+P.TOKEN_IMPRESORA='clave-de-prueba-123';
+debeFallar('clave equivocada',()=>T.tomarImpresiones({impresora:'otra'}),'clave');
+T.enviarAImpresora(B,[ana.id]);
+r=ok('con la clave recoge',()=>T.tomarImpresiones({impresora:'clave-de-prueba-123'}));
+console.log('    ticket:',JSON.stringify(r.trabajos[0]&&r.trabajos[0].tickets[0]));
+if(!(r.trabajos[0]&&r.trabajos[0].tickets[0].mesa==='Mesa T1-T2'&&r.trabajos[0].tickets[0].fecha==='Sábado, 12 de diciembre')){fallos++;console.log('FALLO líneas');}
 console.log('   hoja Impresiones:',S.Impresiones[0].join(' | '));
 console.log(fallos ? fallos+' FALLOS' : 'TODO BIEN'); process.exit(fallos?1:0);
