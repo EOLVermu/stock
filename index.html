@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#231E1F">
+<meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
 <title>El Otro Lado · Stock</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,6 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Stock EOL">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="color-scheme" content="dark">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
@@ -27,18 +29,7 @@
   --body:"Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
   color-scheme:dark;
 }
-@media (prefers-color-scheme: light){
-  :root:not([data-theme="dark"]){
-    --bg:#F6F0EB; --surface:#FFFFFF; --surface-2:#F0E6DE; --line:#E1D3C8;
-    --fg:#2B2526; --muted:#7A675C; --brand:#2B2526; --brand-ink:#F3E9E1;
-    --warn:#B9471E; --warn-bg:#FBE3D8; --ok:#2F7A3A; --ok-bg:#E2F1E1; --info:#8A6A2A; color-scheme:light;
-  }
-}
-:root[data-theme="light"]{
-  --bg:#F6F0EB; --surface:#FFFFFF; --surface-2:#F0E6DE; --line:#E1D3C8;
-  --fg:#2B2526; --muted:#7A675C; --brand:#2B2526; --brand-ink:#F3E9E1;
-  --warn:#B9471E; --warn-bg:#FBE3D8; --ok:#2F7A3A; --ok-bg:#E2F1E1; --info:#8A6A2A; color-scheme:light;
-}
+/* Siempre en oscuro (el modo claro del teléfono no se usa) */
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.35;-webkit-tap-highlight-color:transparent}

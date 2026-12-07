@@ -9,6 +9,7 @@ cab = '''<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#231E1F">
+<meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
 '''
 inst = '''<link rel="manifest" href="manifest.webmanifest">

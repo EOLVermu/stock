@@ -17,7 +17,14 @@ copy /Y "%~dp0ImpresoraOtroLado.ps1" "%DEST%\ImpresoraOtroLado.ps1" >nul
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Unblock-File -Path '%DEST%\ImpresoraOtroLado.ps1'"
 > "%DEST%\iniciar.vbs" echo Set s = CreateObject("WScript.Shell") : s.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ ^& s.ExpandEnvironmentStrings("%%LOCALAPPDATA%%") ^& "\ImpresoraOtroLado\ImpresoraOtroLado.ps1""", 0, False
 copy /Y "%DEST%\iniciar.vbs" "%INICIO%" >nul
+echo.
+echo Comprobando...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%DEST%\ImpresoraOtroLado.ps1" -Comprobar
+echo.
 start "" wscript.exe "%DEST%\iniciar.vbs"
+timeout /t 6 /nobreak >nul
+echo Ultimas lineas del registro:
+powershell -NoProfile -Command "if (Test-Path '%DEST%\registro.txt') { Get-Content '%DEST%\registro.txt' -Encoding UTF8 -Tail 4 } else { 'Sin registro: el programa no ha llegado a arrancar.' }"
 echo.
 echo Listo. Mira el icono "E" junto al reloj; si no lo ves, esta en la flecha de iconos ocultos.
 echo Clic derecho en el icono: "Imprimir ticket de prueba".
