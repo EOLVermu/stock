@@ -408,8 +408,16 @@ function guardarCantidades(cred, payload) {
 function marcarPedidoHecho(cred, payload) {
   const u = auth_(cred, true);
   return conBloqueo_(() => {
-    const t = tablaProductos_();
     const ahora = new Date();
+    // Dos toques seguidos (o desde dos móviles) no deben apuntar el mismo pedido dos veces
+    const reciente = leerTablaCruda_(HOJA.PEDIDOS, 'Nº pedido').find(r => norm_(r['Proveedor']) === norm_(payload.proveedor) &&
+      r['Fecha'] instanceof Date && ahora - r['Fecha'] < 2 * 60 * 1000 && txt_(r['Estado']) === 'Pendiente');
+    if (reciente) {
+      const seg = Math.max(1, Math.round((ahora - reciente['Fecha']) / 1000));
+      throw new Error('El pedido a ' + payload.proveedor + ' ya está apuntado (hace ' + seg + (seg === 1 ? ' segundo' : ' segundos') + ', por ' +
+        txt_(reciente['Hecho por']) + '). Lo tienes en Recepción. Si de verdad es otro pedido distinto, espera 2 minutos.');
+    }
+    const t = tablaProductos_();
     const numPedido = Utilities.formatDate(ahora, tz_(), 'yyMMdd-HHmmss');
     const log = [];
     (payload.items || []).forEach(it => {

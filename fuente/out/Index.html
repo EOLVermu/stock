@@ -331,6 +331,16 @@ h2.dia-res{font-family:var(--display);font-size:22px;margin:18px 0 0}
   .c-dato{font-size:12pt}
   .c-pie{font-size:9pt;margin-top:4mm}
 }
+.bloqueo{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(20,16,16,.62);opacity:0;cursor:wait;touch-action:none}
+.bloqueo[hidden]{display:none}
+.bloqueo.ve{animation:bloqueo-ve .15s .3s forwards}
+@keyframes bloqueo-ve{to{opacity:1}}
+.bloqueo>div{background:var(--surface);color:var(--fg);border-radius:16px;padding:22px 26px;display:grid;justify-items:center;gap:8px;text-align:center;max-width:300px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.bloqueo b{font-size:19px}
+.bloqueo span{color:var(--muted);font-size:15px}
+.rueda{width:36px;height:36px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--brand);animation:rueda .8s linear infinite}
+@keyframes rueda{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){ .rueda{animation-duration:2.4s} }
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;max-width:calc(100% - 32px);text-align:center}
 .cargando{min-height:100vh;display:flex;align-items:center;justify-content:center;color:var(--beige);background:var(--negro);font-size:15px;letter-spacing:.12em;text-transform:uppercase}
 </style>
@@ -396,12 +406,31 @@ function llamar(fn, ...args){
 }
 /* Llamada con usuario y PIN; si la sesión no vale, vuelve a la pantalla de entrada */
 async function server(fn, ...args){
+  const escribe = !LECTURAS.has(fn);
+  if (escribe) bloquear();          // mientras se guarda, la pantalla no acepta toques (evita pedidos repetidos)
   try { return await llamar(fn, S.cred, ...args); }
   catch(e){
     if (String(e.message).includes('SESION:')){ salir(e.message.replace(/^.*SESION:\s*/, '')); throw new Error('Sesión caducada'); }
     throw new Error(String(e.message).replace(/^Error:\s*/, '').replace(/^Exception:\s*/, ''));
   }
+  finally { if (escribe) desbloquear(); }
 }
+/* Pantalla bloqueada mientras se guarda: cubre todo, se ve a los 0,3 s y no deja tocar nada */
+const LECTURAS = new Set(['obtenerDatos', 'obtenerReservas']);
+let bloqueos = 0;
+function bloquear(txt){
+  bloqueos++;
+  let el = document.getElementById('bloqueo');
+  if (!el){ el = document.createElement('div'); el.id = 'bloqueo'; el.className = 'bloqueo'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
+  el.innerHTML = `<div><i class="rueda" aria-hidden="true"></i><b>${esc(txt || 'Guardando…')}</b><span>Espera un momento, no toques nada</span></div>`;
+  el.hidden = false; el.classList.remove('ve'); void el.offsetWidth; el.classList.add('ve');
+}
+function desbloquear(){
+  bloqueos = Math.max(0, bloqueos - 1);
+  if (!bloqueos){ const el = document.getElementById('bloqueo'); if (el) el.hidden = true; }
+}
+// Por si acaso: con la pantalla bloqueada no pasa ningún toque ni tecla
+['click', 'pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, e => { if (bloqueos){ e.stopPropagation(); e.preventDefault(); } }, true));
 function setSync(t){ const el = document.getElementById('sync'); if (el) el.textContent = t; }
 
 async function arrancar(){ await irAEntrar(); }
@@ -1464,6 +1493,7 @@ async function generarPdf(){
   const res = document.getElementById('pdfRes');
   if (typeof PDFLib === 'undefined'){ res.innerHTML = '<div class="aviso">No se pudo cargar el generador de PDF. Revisa la conexión y recarga.</div>'; return; }
   res.innerHTML = '<div class="aviso">Generando PDF…</div>';
+  bloquear('Generando el pedido y guardándolo en Drive…');
   try {
     await guardarCantidades(true);
     const bytes = await construirPdf();
@@ -1475,6 +1505,7 @@ async function generarPdf(){
     res.innerHTML = `<div class="aviso">PDF listo. ${drive && drive.url ? `<a href="${drive.url}" target="_blank" rel="noopener">Abrir en Drive</a> · ` : ''}<a href="${url}" download="${esc(nombre)}">Descargar</a></div>`;
     S._ultimoPdf = bytes;
   } catch(e){ res.innerHTML = `<div class="aviso">${esc(e.message)}</div>`; }
+  finally { desbloquear(); }
 }
 
 
