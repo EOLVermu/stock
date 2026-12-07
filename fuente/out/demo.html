@@ -314,7 +314,13 @@ h2.dia-res{font-family:var(--display);font-size:22px;margin:18px 0 0}
 .form-res .fila-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .form-res .et{width:100%;font-size:13px;color:var(--muted);font-weight:600}
 .form-res .chip{padding:9px 14px;font-size:15px}
-.hora-libre{width:80px !important;padding:8px !important;text-align:center}
+.hora-sel{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;padding:4px 8px;background:var(--surface)}
+.hora-sel .col{display:flex;flex-direction:column;align-items:center}
+.hora-sel button{width:52px;height:34px;border:0;border-radius:8px;background:var(--surface-2);font-size:16px;line-height:1}
+.hora-sel b{font-size:22px;font-variant-numeric:tabular-nums;min-width:40px;text-align:center;padding:2px 0}
+.hora-sel .dos{font-size:22px;font-weight:700}
+.hora-sel.vacia b{color:var(--muted);font-weight:500}
+.hora-sel .et-otra{font-size:13px;color:var(--muted);margin-right:4px}
 .paso-res{display:inline-flex}
 .paso-res input{width:52px}
 .cal-mini button{min-height:42px}
@@ -1863,11 +1869,21 @@ function formReserva(id){
   const f = deYmd(R.form.fecha); R.formMes = new Date(f.getFullYear(), f.getMonth(), 1);
   pintarFormReserva();
 }
+/* Hora a medida con flechas (en el móvil el teclado numérico no tiene «:»). Sin hora, enseña la base del turno en gris. */
+function horaBase(F){ return F.hora || (F.turno === 'Comida' ? '13:00' : '20:30'); }
+function horaSel(F){
+  const [h, m] = horaBase(F).split(':');
+  const col = (dato, v, txt) => `<span class="col"><button type="button" data-${dato}="1" aria-label="${txt} más">▲</button><b>${v}</b><button type="button" data-${dato}="-1" aria-label="${txt} menos">▼</button></span>`;
+  return `<span class="hora-sel${F.hora ? '' : ' vacia'}"><span class="et-otra">Otra</span>${col('rfhh', h, 'Hora')}<span class="dos">:</span>${col('rfmm', m, 'Cinco minutos')}</span>`;
+}
+function moverHora(F, dh, dm){
+  let [h, m] = horaBase(F).split(':').map(Number);
+  h = (h + dh + 24) % 24; m = (m + dm + 60) % 60; m -= m % 5;
+  F.hora = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
 function leerFormReserva(){
   const F = S.res.form; if (!F) return;
   ['nombre', 'telefono', 'notas'].forEach(k => { const e = document.getElementById('rf_' + k); if (e) F[k] = e.value; });
-  const h = document.getElementById('rf_hora');   // la hora escrita a mano manda; si está vacía, vale la del botón
-  if (h){ const v = h.value.trim(); if (v) F.hora = v; else if (!HORAS[F.turno].includes(F.hora)) F.hora = ''; }
   const p = document.getElementById('rf_pers'); if (p) F.personas = Math.max(1, Math.min(200, parseInt(p.value, 10) || 1));
 }
 function pintarFormReserva(err){
@@ -1902,7 +1918,7 @@ function pintarFormReserva(err){
       <div class="ancho"><div class="mesnav" style="margin:0 0 6px"><button type="button" data-rfmes="-1" aria-label="Mes anterior">‹</button><b>${MESES[m]} ${y}</b><button type="button" data-rfmes="1" aria-label="Mes siguiente">›</button></div>
         <div class="cal cal-mini">${['L','M','X','J','V','S','D'].map(d => `<span class="dow">${d}</span>`).join('')}${celdas}</div></div>
       <div class="ancho fila-chips"><span class="et">Turno</span>${TURNOS.map(t => chip('rfturno', t, F.turno === t, t === 'Comida' ? '☀ Comida' : '☾ Cena')).join('')}</div>
-      <div class="ancho fila-chips"><span class="et">Hora</span>${HORAS[F.turno].map(h => chip('rfhora', h, F.hora === h)).join('')}<input id="rf_hora" class="hora-libre" value="${esc(HORAS[F.turno].includes(F.hora) ? '' : F.hora)}" placeholder="otra" inputmode="numeric" maxlength="5"></div>
+      <div class="ancho fila-chips"><span class="et">Hora</span>${HORAS[F.turno].map(h => chip('rfhora', h, F.hora === h)).join('')}${horaSel(F)}</div>
       <div class="ancho fila-chips"><span class="et">Personas</span><span class="paso paso-res"><button type="button" data-rfpers="-1" aria-label="Una menos">−</button><input id="rf_pers" inputmode="numeric" value="${F.personas}" aria-label="Personas"><button type="button" data-rfpers="1" aria-label="Una más">+</button></span>
         ${[2, 4, 6, 8, 10].map(n => chip('rfpersn', n, F.personas === n)).join('')}</div>
       <div class="ancho fila-chips"><span class="et">Dónde</span>${PREFS.map(p => chip('rfpref', p, F.preferencia === p, p === 'Indiferente' ? 'Me da igual' : p)).join('')}</div>
@@ -1987,6 +2003,7 @@ async function clickReservas(t){
     pintarFormReserva(); return true;
   }
   if ('rfquitar' in d){ leerFormReserva(); F.mesas = []; pintarFormReserva(); return true; }
+  if (d.rfhh || d.rfmm){ leerFormReserva(); moverHora(F, Number(d.rfhh || 0), 5 * Number(d.rfmm || 0)); pintarFormReserva(); return true; }
   if (d.rfhora){ leerFormReserva(); F.hora = F.hora === d.rfhora ? '' : d.rfhora; pintarFormReserva(); return true; }
   if (d.rfpers){ leerFormReserva(); F.personas = Math.max(1, Math.min(200, F.personas + Number(d.rfpers))); pintarFormReserva(); return true; }
   if (d.rfpersn){ leerFormReserva(); F.personas = Number(d.rfpersn); pintarFormReserva(); return true; }
