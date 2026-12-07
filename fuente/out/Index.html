@@ -329,7 +329,6 @@ h2.dia-res{font-family:var(--display);font-size:22px;margin:18px 0 0}
   .c-mesa{font-size:16pt;font-weight:700;margin-top:3mm}
   .c-nom{font-size:22pt;font-weight:700;margin:3mm 0}
   .c-dato{font-size:12pt}
-  .c-junta{font-size:11pt;margin-top:2mm}
   .c-pie{font-size:9pt;margin-top:4mm}
 }
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;max-width:calc(100% - 32px);text-align:center}
@@ -1678,17 +1677,16 @@ function aImprimir(html){
   div.innerHTML = html;
   setTimeout(() => window.print(), 50);
 }
-/* Un ticket por mesa reservada, para dejarlo encima de la mesa */
+/* Un ticket por reserva para dejarlo en su mesa; si son mesas juntas, todas arriba: «Mesa T5-T6» */
 function imprimirCarteles(reservas){
-  const cart = [];
-  reservas.forEach(r => r.mesas.forEach(id => cart.push({ r, mesa: (mesaPorId(id) || { nombre: id }).nombre })));
-  if (!cart.length) return toast('No hay mesas asignadas para imprimir');
-  aImprimir(cart.map(({ r, mesa }) => `<div class="cartel">
-    <div class="c-res">RESERVADO</div><div class="c-mesa">Mesa ${esc(mesa)}</div>
+  const con = reservas.filter(r => r.mesas.length);
+  if (!con.length) return toast('No hay mesas asignadas para imprimir');
+  const nombres = r => r.mesas.map(id => (mesaPorId(id) || { nombre: id }).nombre).sort((a, b) => alfa(a, b)).join('-');
+  aImprimir(con.map(r => `<div class="cartel">
+    <div class="c-res">RESERVADO</div><div class="c-mesa">Mesa ${esc(nombres(r))}</div>
     <div class="c-nom">${esc(r.nombre)}</div>
     <div class="c-dato">${esc(fechaLargaR(r.fecha))}</div>
     <div class="c-dato">${esc(r.turno)}${r.hora ? ' · ' + esc(r.hora) : ''} · ${r.personas} ${r.personas === 1 ? 'persona' : 'personas'}</div>
-    ${r.mesas.length > 1 ? `<div class="c-junta">Junto con: ${esc(nombresMesas(r.mesas.filter(x => (mesaPorId(x) || {}).nombre !== mesa)))}</div>` : ''}
     <div class="c-pie">El Otro Lado · Gastro Vermutería</div></div>`).join(''));
 }
 
