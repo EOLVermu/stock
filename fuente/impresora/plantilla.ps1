@@ -42,8 +42,8 @@ function Imagen([string]$b64) {
   return $ms
 }
 $QR = [System.Drawing.Image]::FromStream((Imagen '__QR__'))
-try { $Icono = New-Object System.Drawing.Icon((Imagen '__ICO__')) }
-catch { Anotar ('Icono propio no válido, uso el de Windows: ' + $_.Exception.Message); $Icono = [System.Drawing.SystemIcons]::Application }
+try { $ImagenIcono = New-Object System.Drawing.Icon((Imagen '__ICO__')) }
+catch { Anotar ('Icono propio no válido, uso el de Windows: ' + $_.Exception.Message); $ImagenIcono = [System.Drawing.SystemIcons]::Application }
 
 # La POS-80C si está instalada; si no, la impresora predeterminada
 function NombreImpresora {
@@ -140,7 +140,7 @@ function Imprimir($tickets) {
 }
 
 function Aviso([string]$texto, [string]$tipo) {
-  $script:icono.ShowBalloonTip(8000, 'Impresora El Otro Lado', $texto, [System.Windows.Forms.ToolTipIcon]::$tipo)
+  $script:bandeja.ShowBalloonTip(8000, 'Impresora El Otro Lado', $texto, [System.Windows.Forms.ToolTipIcon]::$tipo)
 }
 
 $script:fallos = 0
@@ -154,7 +154,7 @@ function Mirar {
     if (-not $j.ok) { throw [string]$j.error }
     if ($script:fallos -ge 3) { Aviso 'Conectada otra vez.' 'Info' }
     $script:fallos = 0; $script:ultimoError = ''
-    $script:icono.Text = 'Impresora El Otro Lado: conectada (' + (Get-Date -Format 'HH:mm') + ')'
+    $script:bandeja.Text = 'Impresora El Otro Lado: conectada (' + (Get-Date -Format 'HH:mm') + ')'
     foreach ($t in @($j.r.trabajos)) {
       $tk = @($t.tickets)
       try {
@@ -168,7 +168,7 @@ function Mirar {
   } catch {
     $m = $_.Exception.Message
     $script:fallos++
-    $script:icono.Text = 'Impresora El Otro Lado: sin conexión'
+    $script:bandeja.Text = 'Impresora El Otro Lado: sin conexión'
     if ($m -ne $script:ultimoError) { Anotar ('Sin conexión: ' + $m); $script:ultimoError = $m }
     if ($script:fallos -eq 3) {
       if ($m -match 'clave') { Aviso 'La clave de la impresora no vale. Avisa a Edu.' 'Error' }
@@ -200,9 +200,9 @@ if ($Comprobar) {
 }
 
 # Icono de la zona del reloj
-$script:icono = New-Object System.Windows.Forms.NotifyIcon
-$script:icono.Icon = $Icono
-$script:icono.Text = 'Impresora El Otro Lado: conectando...'
+$script:bandeja = New-Object System.Windows.Forms.NotifyIcon
+$script:bandeja.Icon = $ImagenIcono
+$script:bandeja.Text = 'Impresora El Otro Lado: conectando...'
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 [void]$menu.Items.Add('Imprimir ticket de prueba', $null, {
   try {
@@ -212,9 +212,9 @@ $menu = New-Object System.Windows.Forms.ContextMenuStrip
 })
 [void]$menu.Items.Add('Ver registro', $null, { if (Test-Path $Registro) { Start-Process notepad.exe $Registro } })
 [void]$menu.Items.Add('-')
-[void]$menu.Items.Add('Cerrar la impresora', $null, { $script:icono.Visible = $false; [System.Windows.Forms.Application]::Exit() })
-$script:icono.ContextMenuStrip = $menu
-$script:icono.Visible = $true
+[void]$menu.Items.Add('Cerrar la impresora', $null, { $script:bandeja.Visible = $false; [System.Windows.Forms.Application]::Exit() })
+$script:bandeja.ContextMenuStrip = $menu
+$script:bandeja.Visible = $true
 
 $reloj = New-Object System.Windows.Forms.Timer
 $reloj.Interval = 2000
@@ -229,4 +229,4 @@ $reloj.add_Tick({
 $reloj.Start()
 Anotar ('En marcha. Impresora: ' + (NombreImpresora))
 [System.Windows.Forms.Application]::Run()
-$script:icono.Dispose()
+$script:bandeja.Dispose()
