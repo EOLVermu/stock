@@ -132,18 +132,27 @@ window.DEMO_DATOS = %s;
       if (!p){ p = {id:'P' + String(D.productos.length + 1).padStart(3,'0'), actual:'', aPedir:'', ultimaCuenta:'', contadoPor:'', precioFecha:'', ultimoPedido:''}; D.productos.push(p); }
       Object.assign(p, o, {id:p.id}); return datos(u); },
     obtenerReservas(c, rg){ auth(c, 'reservas'); return resDe(rg); },
+    reglaMesas(todas, fecha, turno){   // igual que comprobarMesas_ del servidor
+      const por = {}; todas.filter(x => x.fecha === fecha && x.turno === turno && x.estado !== 'Cancelada').forEach(x => x.mesas.forEach(id => (por[id] = por[id] || []).push(x)));
+      Object.keys(por).forEach(id => { const rs = por[id], n = 'La mesa ' + ((MESAS.find(m => m.id === id) || {}).nombre || id);
+        if (rs.length < 2) return;
+        if (rs.length > 2) throw new Error(n + ' ya está doblada (' + rs.slice(0, 2).map(r => r.nombre).join(' y ') + '): no caben más reservas en ella ese turno.');
+        if (!rs[0].doblada && !rs[1].doblada) throw new Error(n + ' ya está en la reserva de ' + rs[0].nombre + '. Si queréis ponerlas a horas distintas, marca «Doblar mesa».');
+        if (!rs[0].hora || !rs[1].hora) throw new Error('Para doblar ' + n.slice(3) + ' hace falta la hora de las dos reservas.');
+        if (rs[0].hora === rs[1].hora) throw new Error(n + ' no se puede doblar a la misma hora (' + rs[0].hora + ').'); });
+    },
     guardarReserva(c, r, rg){ auth(c, 'reservas');
       if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(r.fecha || '')) throw new Error('Elige el día.');
       if (!r.nombre || !String(r.nombre).trim()) throw new Error('Falta el nombre.');
       if (String(r.telefono || '').replace(/[^0-9]/g, '').length < 6) throw new Error('Falta el teléfono.');
       const x = { id: r.id || ('R' + Date.now()), fecha: r.fecha, turno: r.turno, hora: r.hora || '', personas: Math.round(Number(r.personas)) || 1,
-        preferencia: r.preferencia || 'Indiferente', nombre: String(r.nombre).trim(), telefono: String(r.telefono).trim(), notas: r.notas || '', estado: r.estado || 'Confirmada', mesas: [] };
+        preferencia: r.preferencia || 'Indiferente', nombre: String(r.nombre).trim(), telefono: String(r.telefono).trim(), notas: r.notas || '', estado: r.estado || 'Confirmada', mesas: [], doblada: r.doblada === true };
       const antes = RES.find(y => y.id === r.id);
       const dadas = Array.isArray(r.mesas) ? r.mesas.slice() : null;
-      if (dadas){ const otra = RES.find(y => y.id !== r.id && y.fecha === x.fecha && y.turno === x.turno && y.estado !== 'Cancelada' && y.mesas.some(m => dadas.includes(m)));
-        if (otra) throw new Error('Una de esas mesas ya está en la reserva de ' + otra.nombre + '.'); }
-      if (antes){ x.mesas = x.estado === 'Cancelada' ? [] : dadas || ((antes.fecha !== x.fecha || antes.turno !== x.turno) ? [] : antes.mesas); Object.assign(antes, x); }
-      else { x.mesas = x.estado === 'Cancelada' ? [] : dadas || []; RES.push(x); }
+      if (antes) x.mesas = x.estado === 'Cancelada' ? [] : dadas || ((antes.fecha !== x.fecha || antes.turno !== x.turno) ? [] : antes.mesas);
+      else x.mesas = x.estado === 'Cancelada' ? [] : dadas || [];
+      this.reglaMesas(RES.filter(y => y.id !== x.id).concat([x]), x.fecha, x.turno);
+      if (antes) Object.assign(antes, x); else RES.push(x);
       const o = resDe(rg); o.id = x.id; return o; },
     enviarAImpresora(c, ids, op){ const u = auth(c, 'reservas'); const conectada = Date.now() - (window.__impVista || 0) < 90000;
       if (op && op.soloSiConectada && !conectada) return { enviado: false, conectada: false };
@@ -152,9 +161,8 @@ window.DEMO_DATOS = %s;
       const ts = cola.map(t => ({ id: t.id, pedidoPor: t.pedidoPor, reservas: t.ids.map(id => RES.find(r => r.id === id)).filter(r => r && r.estado !== 'Cancelada' && r.mesas.length) })).filter(t => t.reservas.length);
       return JSON.parse(JSON.stringify({ trabajos: ts, mesas: MESAS })); },
     asignarMesas(c, asg, rg){ auth(c, 'reservas');
-      asg.forEach(a => { const r = RES.find(y => y.id === a.id); if (!r) throw new Error('Una de las reservas ya no existe.');
-        const otra = RES.find(y => y !== r && y.fecha === r.fecha && y.turno === r.turno && y.estado !== 'Cancelada' && !asg.some(b => b.id === y.id) && y.mesas.some(m => a.mesas.includes(m)));
-        if (otra) throw new Error('Una de esas mesas ya está en la reserva de ' + otra.nombre + '.'); });
+      const prueba = RES.map(y => { const a = asg.find(b => b.id === y.id); return a ? Object.assign({}, y, { mesas: a.mesas.slice() }) : y; });
+      asg.forEach(a => { const r = RES.find(y => y.id === a.id); if (!r) throw new Error('Una de las reservas ya no existe.'); this.reglaMesas(prueba, r.fecha, r.turno); });
       asg.forEach(a => { RES.find(y => y.id === a.id).mesas = a.mesas.slice(); }); return resDe(rg); }
   };
   function runner(ok, ko){

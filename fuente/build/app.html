@@ -9,7 +9,7 @@
   --bg:#231E1F; --surface:#2E2829; --surface-2:#382F30; --line:#4A3F3F;
   --fg:#F3E9E1; --muted:#B5A397; --brand:#D6BCA8; --brand-ink:#2B2526;
   --warn:#E9875F; --warn-bg:#4A2C22; --ok:#9BC59D; --ok-bg:#25352A; --info:#C9B07A;
-  --negro:#2B2526; --beige:#D6BCA8;
+  --negro:#2B2526; --beige:#D6BCA8; --doblada:#B79AF0;
   --display:"Playfair Display", "Bodoni 72", Didot, Georgia, serif;
   --body:"Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
   color-scheme:dark;
@@ -281,6 +281,12 @@ h2.dia-res{font-family:var(--display);font-size:22px;margin:18px 0 0}
 .mres.ocupada{background:var(--c);border-color:var(--c);color:#231E1F}
 .mres.marcada{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);box-shadow:0 0 0 3px rgba(214,188,168,.35)}
 .mres.otra{background:var(--c);border-color:var(--c);color:#231E1F;opacity:.35}
+/* Mesa doblada: dos reservas a distinta hora en el mismo turno */
+.mres.doblada{--c:var(--doblada);background:repeating-linear-gradient(135deg,var(--doblada) 0 6px,#9C7BDB 6px 12px);border-color:var(--doblada);color:#231E1F}
+.mres.doblada small{font-weight:800;letter-spacing:0;font-size:8px;overflow:visible;text-overflow:clip}
+.mres.otra.doblable{opacity:.8;outline:2px dashed var(--doblada);outline-offset:2px}
+.pill.doblada{background:#3A2F52;color:#D2BDF7;font-weight:800;letter-spacing:.05em}
+.tres .dobla-info{color:#D2BDF7;font-size:14px}
 .mres-in{container-type:size;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1}
 .mres-in b{font-size:min(38cqh,30cqw,22px);font-weight:700;white-space:nowrap}
 .mres-in small{font-size:min(24cqh,22cqw,13px);white-space:nowrap;opacity:.85;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -1533,6 +1539,15 @@ const PREFS = ['Dentro', 'Fuera', 'Indiferente'];
 const ESTADOS_R = ['Confirmada', 'Llegó', 'No vino', 'Cancelada'];
 const rangoMes = m => ({ desde: ymd(new Date(m.getFullYear(), m.getMonth(), 1)), hasta: ymd(new Date(m.getFullYear(), m.getMonth() + 1, 0)) });
 const vivas = rs => rs.filter(r => r.estado !== 'Cancelada');
+// {idMesa: [reservas por hora]} de un turno, sin la reserva que se está cambiando
+function ocupantes(lista, sin){
+  const o = {};
+  vivas(lista).filter(r => r.id !== sin).sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'))
+    .forEach(r => r.mesas.forEach(id => (o[id] = o[id] || []).push(r)));
+  return o;
+}
+// Las otras reservas del turno que comparten mesa con esta (mesa doblada)
+const companeras = (r, lista) => vivas(lista).filter(o => o.id !== r.id && o.mesas.some(m => r.mesas.includes(m)));
 const mesaPorId = id => (S.res.datos.mesas || []).find(m => m.id === id);
 const nombresMesas = ids => ids.map(id => (mesaPorId(id) || { nombre: id }).nombre).join(' + ');
 const plazasDe = ids => ids.reduce((s, id) => s + ((mesaPorId(id) || {}).plazas || 0), 0);
@@ -1542,7 +1557,7 @@ function reservasTurno(fecha, turno){
     .sort((a, b) => (a.estado === 'Cancelada') - (b.estado === 'Cancelada') || (a.hora || '99').localeCompare(b.hora || '99') || alfa(a.nombre, b.nombre));
 }
 /* Color fijo para cada reserva del turno (mismo en la lista y en el plano) */
-function colorRes(r, lista){ const i = lista.findIndex(x => x.id === r.id); return `hsl(${(i * 67 + 20) % 360} 55% 62%)`; }
+function colorRes(r, lista){ if (r.doblada && companeras(r, lista).length) return 'var(--doblada)'; const i = lista.findIndex(x => x.id === r.id); return `hsl(${(i * 67 + 20) % 360} 55% 62%)`; }
 
 async function cargarReservas(forzar){
   const R = S.res, rg = rangoMes(R.mes), k = rg.desde;
@@ -1613,10 +1628,12 @@ function tarjetaRes(r, lista){
   const can = r.estado === 'Cancelada', pl = plazasDe(r.mesas);
   const tel = r.telefono.replace(/[^0-9+]/g, '');
   const prefTxt = { Dentro: 'Dentro', Fuera: 'Fuera', Indiferente: 'Dentro o fuera' }[r.preferencia] || r.preferencia;
+  const comp = can ? [] : companeras(r, lista), doble = r.doblada && comp.length;
   const fueraPref = r.mesas.length && r.preferencia !== 'Indiferente' && r.mesas.some(id => { const m = mesaPorId(id); return m && m.exterior !== (r.preferencia === 'Fuera'); });
   return `<div class="tres ${can ? 'cancelada' : ''}" data-rid="${esc(r.id)}" style="--c:${can ? 'var(--line)' : colorRes(r, lista)}">
     <div class="tres-cab"><span class="hora">${esc(r.hora || '—')}</span><b>${esc(r.nombre)}</b><span class="pers">${r.personas} pers.</span></div>
-    <div class="tres-info">${esc(prefTxt)}${tel ? ` · <a href="tel:${esc(tel)}">${esc(r.telefono)}</a>` : ''}${r.estado !== 'Confirmada' ? ` · <span class="pill ${can ? 'nada' : r.estado === 'Llegó' ? 'ok' : 'pedir'}">${esc(r.estado)}</span>` : ''}</div>
+    <div class="tres-info">${esc(prefTxt)}${tel ? ` · <a href="tel:${esc(tel)}">${esc(r.telefono)}</a>` : ''}${r.estado !== 'Confirmada' ? ` · <span class="pill ${can ? 'nada' : r.estado === 'Llegó' ? 'ok' : 'pedir'}">${esc(r.estado)}</span>` : ''}${doble ? ' · <span class="pill doblada">DOBLADA</span>' : ''}</div>
+    ${comp.length ? `<div class="dobla-info">⇄ Mesa doblada ${doble ? 'tras' : 'con'} ${comp.map(o => esc(o.nombre) + (o.hora ? ' (' + o.hora + ')' : '')).join(', ')}</div>` : ''}
     ${r.notas ? `<div class="tres-notas">${esc(r.notas)}</div>` : ''}
     ${can ? '' : `<div class="tres-mesas">${r.mesas.length ? `Mesa${r.mesas.length > 1 ? 's' : ''} <b>${esc(nombresMesas(r.mesas))}</b> · ${pl} sitios${pl < r.personas ? ' <span class="pill pedir">faltan ' + (r.personas - pl) + '</span>' : ''}${fueraPref ? ' <span class="pill pend">no es su preferencia</span>' : ''}` : '<span class="pill pedir">Sin mesa</span>'}</div>
     <div class="tres-pie"><button type="button" class="btn peq" data-rmesas="${esc(r.id)}">${r.mesas.length ? 'Cambiar mesas' : 'Elegir mesas'}</button>
@@ -1627,7 +1644,7 @@ function tarjetaRes(r, lista){
 
 /* Plano agrupado en «Dentro» y «Fuera»: las zonas de cada lado (p. ej. Barra y Sala) una debajo de otra.
    ocupadas: {idMesa: reserva}; marcadas: mesas elegidas ahora; dato: atributo del botón; lista: reservas del turno (colores) */
-function planoHTML({ ocupadas, marcadas, eligiendo, dato, lista }){
+function planoHTML({ ocupadas, marcadas, eligiendo, dato, lista, doblar }){
   const mesas = S.res.datos.mesas.filter(m => m.reservable);
   return `<div class="plano-res">${[false, true].map(ext => {
     const ms = mesas.filter(m => m.exterior === ext);
@@ -1645,18 +1662,18 @@ function planoHTML({ ocupadas, marcadas, eligiendo, dato, lista }){
     return `<section class="zona-res"><h4>${ext ? 'Fuera' : 'Dentro'}</h4><div class="zona-caja" style="aspect-ratio:${W} / ${alto}">
       ${piezas.map((pz, i) => (varias ? `<span class="zlab" style="top:${pct(pz.top, alto)}">${esc(pz.z)}</span>${i ? `<i class="zsep" style="top:${pct(pz.top, alto)}"></i>` : ''}` : '') +
         pz.zm.map(m => {
-          const r = ocupadas[m.id], mia = marcadas.has(m.id);
-          const cls = ['mres', m.forma, mia ? 'marcada' : r ? (eligiendo ? 'otra' : 'ocupada') : ''].join(' ');
+          const rs = ocupadas[m.id] || [], r = rs[0], mia = marcadas.has(m.id), doble = rs.length > 1;
+          const cls = ['mres', m.forma, mia ? 'marcada' : r ? (eligiendo ? 'otra' : 'ocupada') : '', !mia && doble ? 'doblada' : '', !mia && doblar && rs.length === 1 ? 'doblable' : ''].join(' ');
           return `<button type="button" class="${cls}" data-${dato}="${esc(m.id)}" style="left:${pct(m.x - pz.x0, W)};top:${pct(pz.top + m.y - pz.y0, alto)};width:${pct(m.ancho, W)};height:${pct(m.alto, alto)};${r && !mia ? '--c:' + colorRes(r, lista) : ''}"
-            aria-label="Mesa ${esc(m.nombre)}, ${m.plazas} ${m.plazas === 1 ? 'sitio' : 'sitios'}${r ? ', de ' + esc(r.nombre) : ''}"><span class="mres-in"><b>${esc(m.nombre)}</b><small>${r && !mia ? esc(r.nombre.split(' ')[0]) : m.plazas}</small></span></button>`;
+            aria-label="Mesa ${esc(m.nombre)}, ${m.plazas} ${m.plazas === 1 ? 'sitio' : 'sitios'}${r ? ', de ' + rs.map(x => esc(x.nombre) + (x.hora ? ' a las ' + x.hora : '')).join(' y ') : ''}${doble ? ', doblada' : ''}"><span class="mres-in"><b>${esc(m.nombre)}</b><small>${mia ? m.plazas : doble ? 'DOBLADA' : r ? esc(r.nombre.split(' ')[0]) : m.plazas}</small></span></button>`;
         }).join('')).join('')}
     </div></section>`;
   }).join('')}</div>`;
 }
 function planoRes(lista){
-  const R = S.res, ocupadas = {};
-  vivas(lista).forEach(r => { if (r.id !== R.elegir) r.mesas.forEach(id => ocupadas[id] = r); });
-  return planoHTML({ ocupadas, marcadas: new Set(R.elegir ? R.marcadas || [] : []), eligiendo: !!R.elegir, dato: 'rmesa', lista });
+  const R = S.res, ocupadas = ocupantes(lista, R.elegir);
+  const el = R.elegir ? lista.find(r => r.id === R.elegir) : null;
+  return planoHTML({ ocupadas, marcadas: new Set(R.elegir ? R.marcadas || [] : []), eligiendo: !!R.elegir, dato: 'rmesa', lista, doblar: !!(el && el.doblada) });
 }
 
 /* ---------- Reparto automático ---------- */
@@ -1802,7 +1819,7 @@ function vistaImpresora(app){
 /* ---------- Formulario de reserva (nueva o cambiar) ---------- */
 function formReserva(id){
   const R = S.res, r = id ? R.datos.reservas.find(x => x.id === id) : null;
-  R.form = r ? Object.assign({}, r, { mesas: [...r.mesas] }) : { fecha: R.sel || ymd(new Date()), turno: R.turno || 'Cena', hora: '', personas: 2, preferencia: 'Indiferente', nombre: '', telefono: '', notas: '', estado: 'Confirmada', mesas: [] };
+  R.form = r ? Object.assign({}, r, { mesas: [...r.mesas] }) : { fecha: R.sel || ymd(new Date()), turno: R.turno || 'Cena', hora: '', personas: 2, preferencia: 'Indiferente', nombre: '', telefono: '', notas: '', estado: 'Confirmada', mesas: [], doblada: false };
   const f = deYmd(R.form.fecha); R.formMes = new Date(f.getFullYear(), f.getMonth(), 1);
   pintarFormReserva();
 }
@@ -1842,9 +1859,12 @@ function pintarFormReserva(err){
     const usadas = new Set(act.flatMap(r => r.mesas)), lib = R.datos.mesas.filter(x => x.reservable && !usadas.has(x.id));
     const dentro = lib.filter(x => !x.exterior).reduce((s, x) => s + x.plazas, 0), fuera = lib.filter(x => x.exterior).reduce((s, x) => s + x.plazas, 0);
     info = `<div class="aviso" style="margin:0">${act.length ? `Ese turno ya hay ${act.length} ${act.length === 1 ? 'reserva' : 'reservas'} (${act.reduce((s, r) => s + r.personas, 0)} personas). ` : 'Ese turno aún no hay reservas. '}Quedan ${dentro} sitios dentro y ${fuera} fuera.</div>`;
-    const ocupadas = {}; act.forEach(r => r.mesas.forEach(id => ocupadas[id] = r));
+    const ocupadas = ocupantes(turno, F.id);
     const pl = plazasDe(F.mesas);
-    plano = planoHTML({ ocupadas, marcadas: new Set(F.mesas), eligiendo: true, dato: 'rfmesa', lista: turno }) +
+    const comp = act.filter(r => r.mesas.some(id => F.mesas.includes(id)));
+    plano = `<div class="fila-chips" style="margin:0 0 8px"><button type="button" class="chip" data-rfdoblar aria-pressed="${!!F.doblada}">⇄ Doblar mesa</button>
+        <small style="color:var(--muted)">${F.doblada ? (comp.length ? 'Doblada con ' + comp.map(r => esc(r.nombre) + (r.hora ? ' (' + r.hora + ')' : '')).join(', ') + '.' : 'Ahora puedes tocar una mesa que ya tiene reserva (con borde morado) para ponerla a otra hora.') : 'Misma mesa que otra reserva, a otra hora.'}</small></div>` +
+      planoHTML({ ocupadas, marcadas: new Set(F.mesas), eligiendo: true, dato: 'rfmesa', lista: turno, doblar: !!F.doblada }) +
       `<div class="fila-chips sel-mesas"><span>${F.mesas.length ? `<b>${esc(nombresMesas(F.mesas))}</b> · ${pl} ${pl === 1 ? 'sitio' : 'sitios'}${pl < F.personas ? ' <span class="pill pedir">faltan ' + (F.personas - pl) + '</span>' : ''}` : 'Sin mesa: se puede poner luego.'}</span>
         <button type="button" class="chip" data-rfsugerir>Sugerir mesa</button>${F.mesas.length ? '<button type="button" class="chip" data-rfquitar>Quitar</button>' : ''}</div>`;
   }
@@ -1902,7 +1922,11 @@ async function clickReservas(t){
   if (d.rmesa){
     const lista = reservasTurno(R.sel, R.turno), de = vivas(lista).find(r => r.mesas.includes(d.rmesa));
     if (R.elegir){
-      if (de && de.id !== R.elegir){ toast('Esa mesa es de ' + de.nombre); return true; }
+      const el = lista.find(r => r.id === R.elegir), oc = (ocupantes(lista, R.elegir)[d.rmesa] || []);
+      if (oc.length && !(R.marcadas || []).includes(d.rmesa)){
+        if (oc.length > 1){ toast('Esa mesa ya está doblada'); return true; }
+        if (!el.doblada){ toast('Esa mesa es de ' + oc[0].nombre + '. Para doblarla, pulsa «Editar» y marca «Doblar mesa».'); return true; }
+      }
       const s = new Set(R.marcadas); s.has(d.rmesa) ? s.delete(d.rmesa) : s.add(d.rmesa); R.marcadas = [...s]; render(); return true;
     }
     if (de){ const el = document.querySelector(`.tres[data-rid="${de.id}"]`); if (el){ el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('destaca'); setTimeout(() => el.classList.remove('destaca'), 1400); } }
@@ -1925,9 +1949,20 @@ async function clickReservas(t){
   if (d.rfturno){ leerFormReserva(); if (F.turno !== d.rfturno){ if (HORAS[F.turno].includes(F.hora)) F.hora = ''; F.mesas = []; } F.turno = d.rfturno; pintarFormReserva(); return true; }
   if (d.rfmesa){
     leerFormReserva();
-    const de = vivas(R.datos.reservas).find(r => r.id !== F.id && r.fecha === F.fecha && r.turno === F.turno && r.mesas.includes(d.rfmesa));
-    if (de){ toast('Esa mesa ya es de ' + de.nombre); return true; }
+    const oc = ocupantes(R.datos.reservas.filter(r => r.fecha === F.fecha && r.turno === F.turno), F.id)[d.rfmesa] || [];
+    if (oc.length && !F.mesas.includes(d.rfmesa)){
+      if (oc.length > 1){ toast('Esa mesa ya está doblada (' + oc.map(r => r.nombre).join(' y ') + ')'); return true; }
+      if (!F.doblada){ toast('Esa mesa es de ' + oc[0].nombre + (oc[0].hora ? ' (' + oc[0].hora + ')' : '') + '. Para ponerla a otra hora, marca «Doblar mesa».', 4500); return true; }
+    }
     F.mesas = F.mesas.includes(d.rfmesa) ? F.mesas.filter(x => x !== d.rfmesa) : [...F.mesas, d.rfmesa];
+    pintarFormReserva(); return true;
+  }
+  if ('rfdoblar' in d){
+    leerFormReserva(); F.doblada = !F.doblada;
+    if (!F.doblada){   // sin doblar, fuera las mesas que ya tienen otra reserva
+      const oc = ocupantes(R.datos.reservas.filter(r => r.fecha === F.fecha && r.turno === F.turno), F.id);
+      F.mesas = F.mesas.filter(id => !oc[id]);
+    }
     pintarFormReserva(); return true;
   }
   if ('rfsugerir' in d){

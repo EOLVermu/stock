@@ -68,4 +68,19 @@ if (B){
   ok('quitar permiso',()=>T.guardarUsuario(A,{original:B.nombre,nombre:B.nombre,rol:'Básico',activo:true,pin:'',reservas:false}));
   debeFallar('sin permiso otra vez',()=>T.obtenerReservas(B,R),'permiso');
 }
+// Mesas dobladas
+{
+  const RG={desde:'2026-12-01',hasta:'2026-12-31'};
+  let d=T.obtenerReservas(A,RG); const mT=n=>d.mesas.find(m=>m.nombre===n).id; const t9=mT('T9');
+  d=ok('primera a las 19:30 en T9',()=>T.guardarReserva(A,{fecha:'2026-12-18',turno:'Cena',hora:'19:30',personas:2,nombre:'Primera',telefono:'600100100',mesas:[t9]},RG));
+  debeFallar('segunda sin doblar',()=>T.guardarReserva(A,{fecha:'2026-12-18',turno:'Cena',hora:'22:00',personas:2,nombre:'Segunda',telefono:'600100200',mesas:[t9]},RG),'Doblar mesa');
+  debeFallar('doblada a la misma hora',()=>T.guardarReserva(A,{fecha:'2026-12-18',turno:'Cena',hora:'19:30',personas:2,nombre:'Segunda',telefono:'600100200',mesas:[t9],doblada:true},RG),'misma hora');
+  debeFallar('doblada sin hora',()=>T.guardarReserva(A,{fecha:'2026-12-18',turno:'Cena',hora:'',personas:2,nombre:'Segunda',telefono:'600100200',mesas:[t9],doblada:true},RG),'hora');
+  d=ok('doblada a las 22:00',()=>T.guardarReserva(A,{fecha:'2026-12-18',turno:'Cena',hora:'22:00',personas:2,nombre:'Segunda',telefono:'600100200',mesas:[t9],doblada:true},RG));
+  const seg=d.reservas.find(r=>r.nombre==='Segunda'); if(!seg||!seg.doblada){fallos++;console.log('FALLO no vuelve doblada');}
+  console.log('   columna Doblada:', S.Reservas[0].includes('Doblada'), '| fila:', S.Reservas.find(f=>f[6]==='Segunda').slice(-1)[0]);
+  debeFallar('tercera en la misma mesa',()=>T.guardarReserva(A,{fecha:'2026-12-18',turno:'Cena',hora:'23:00',personas:2,nombre:'Tercera',telefono:'600100300',mesas:[t9],doblada:true},RG),'ya está doblada');
+  ok('editar la doblada (sin tocar mesas)',()=>T.guardarReserva(A,Object.assign({},seg,{notas:'cumple'}),RG));
+  debeFallar('reparto que pisa la mesa',()=>T.asignarMesas(A,[{id:d.reservas.find(r=>r.nombre==='Primera').id,mesas:[t9,mT('T10')]}],RG).reservas&&T.guardarReserva(A,{fecha:'2026-12-18',turno:'Cena',hora:'21:00',personas:2,nombre:'Cuarta',telefono:'600100400',mesas:[mT('T10')]},RG),'ya está en la reserva');
+}
 console.log(fallos ? fallos+' FALLOS' : 'TODO BIEN'); process.exit(fallos?1:0);

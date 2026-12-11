@@ -31,7 +31,7 @@ const CABECERAS = {
   Caja: ['Fecha', 'Efectivo (€)', 'Tarjeta (€)', 'Total (€)', 'Notas', 'Registrado por', 'Actualizado'],
   Mesas: ['ID', 'Zona', 'Mesa', 'Forma', 'X', 'Y', 'Ancho', 'Alto', 'Plazas', 'Exterior', 'Reservable', 'Activa'],
   Reservas: ['ID', 'Fecha', 'Turno', 'Hora', 'Personas', 'Preferencia', 'Nombre', 'Teléfono', 'Notas', 'Mesas', 'Estado',
-    'Creada por', 'Creada', 'Actualizado por', 'Actualizado'],
+    'Creada por', 'Creada', 'Actualizado por', 'Actualizado', 'Doblada'],
   Impresiones: ['ID', 'Pedido', 'Pedido por', 'Reservas', 'Estado', 'Impreso']
 };
 // ID de la hoja de Google (lo que va entre /d/ y /edit en su dirección).
@@ -934,6 +934,7 @@ function reservaObj_(r) {
     personas: num_(r['Personas']) || 0, preferencia: txt_(r['Preferencia']) || 'Indiferente', nombre: txt_(r['Nombre']),
     telefono: txt_(r['Teléfono']), notas: txt_(r['Notas']), mesas: txt_(r['Mesas']).split(',').map(x => x.trim()).filter(Boolean),
     estado: txt_(r['Estado']) || 'Confirmada', por: txt_(r['Creada por']),
+    doblada: /^s[ií]$/i.test(txt_(r['Doblada']).trim()),   // comparte mesa con otra reserva del turno, a otra hora
     creada: r['Creada'] instanceof Date ? r['Creada'].toISOString() : txt_(r['Creada'])
   };
 }
@@ -971,18 +972,23 @@ function obtenerReservas(cred, rango) {
   return reservasDe_(rango);
 }
 
-/** Comprueba que ninguna mesa está en dos reservas del mismo día y turno */
+/** Comprueba las mesas de un día y turno: cada mesa es de una reserva, o de dos si una está «doblada»
+ *  (misma mesa, otra hora: p. ej. una a las 19:30 y otra a las 22:00). */
 function comprobarMesas_(todas, fecha, turno) {
-  const usadas = {};
   const nombres = {}; mesas_().forEach(m => { nombres[m.id] = m.nombre; });
-  todas.filter(x => x.fecha === fecha && x.turno === turno && x.estado !== 'Cancelada').forEach(x => {
-    x.mesas.forEach(id => {
-      if (usadas[id] && usadas[id] !== x.id) {
-        const otra = todas.find(y => y.id === usadas[id]);
-        throw new Error('La mesa ' + (nombres[id] || id) + ' ya está en la reserva de ' + (otra ? otra.nombre : '') + ' (' + fecha + ', ' + turno.toLowerCase() + ').');
-      }
-      usadas[id] = x.id;
-    });
+  const por = {};
+  todas.filter(x => x.fecha === fecha && x.turno === turno && x.estado !== 'Cancelada')
+    .forEach(x => x.mesas.forEach(id => { (por[id] = por[id] || []).push(x); }));
+  Object.keys(por).forEach(id => {
+    const rs = por[id];
+    if (rs.length < 2) return;
+    const mesa = 'La mesa ' + (nombres[id] || id);
+    if (rs.length > 2) throw new Error(mesa + ' ya está doblada (' + rs.slice(0, 2).map(r => r.nombre).join(' y ') + '): no caben más reservas en ella ese turno.');
+    const [a, b] = rs;
+    if (!a.doblada && !b.doblada)
+      throw new Error(mesa + ' ya está en la reserva de ' + a.nombre + ' (' + fecha + ', ' + turno.toLowerCase() + '). Si queréis ponerlas a horas distintas, marca «Doblar mesa».');
+    if (!a.hora || !b.hora) throw new Error('Para doblar la mesa ' + (nombres[id] || id) + ' hace falta la hora de las dos reservas (' + a.nombre + ' y ' + b.nombre + ').');
+    if (a.hora === b.hora) throw new Error(mesa + ' no se puede doblar a la misma hora (' + a.hora + ').');
   });
 }
 
@@ -991,7 +997,7 @@ function escribirReserva_(sh, cab, fila, r, u, nueva) {
   const obj = {
     'ID': r.id, 'Fecha': new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0), 'Turno': r.turno, 'Hora': r.hora,
     'Personas': r.personas, 'Preferencia': r.preferencia, 'Nombre': r.nombre, 'Teléfono': r.telefono, 'Notas': r.notas,
-    'Mesas': r.mesas.join(','), 'Estado': r.estado, 'Actualizado por': u.nombre, 'Actualizado': new Date()
+    'Mesas': r.mesas.join(','), 'Estado': r.estado, 'Doblada': r.doblada ? 'SÍ' : '', 'Actualizado por': u.nombre, 'Actualizado': new Date()
   };
   if (nueva) { obj['Creada por'] = u.nombre; obj['Creada'] = new Date(); }
   escribirFila_(sh, cab, fila, obj);
@@ -1000,7 +1006,7 @@ function escribirReserva_(sh, cab, fila, r, u, nueva) {
 }
 
 /**
- * Crea o cambia una reserva. r = {id?, fecha, turno, hora, personas, preferencia, nombre, telefono, notas, estado?, mesas?}
+ * Crea o cambia una reserva. r = {id?, fecha, turno, hora, personas, preferencia, nombre, telefono, notas, estado?, mesas?, doblada?}
  * Si cambia el día o el turno, o se cancela, se le quitan las mesas.
  */
 function guardarReserva(cred, r, rango) {
@@ -1010,7 +1016,8 @@ function guardarReserva(cred, r, rango) {
       id: txt_(r.id), fecha: txt_(r.fecha), turno: txt_(r.turno), hora: txt_(r.hora).slice(0, 5),
       personas: Math.round(Number(r.personas)), preferencia: txt_(r.preferencia) || 'Indiferente',
       nombre: txt_(r.nombre).slice(0, 80), telefono: txt_(r.telefono).slice(0, 30), notas: txt_(r.notas).slice(0, 500),
-      estado: txt_(r.estado) || 'Confirmada', mesas: Array.isArray(r.mesas) ? r.mesas.map(txt_).filter(Boolean) : null
+      estado: txt_(r.estado) || 'Confirmada', mesas: Array.isArray(r.mesas) ? r.mesas.map(txt_).filter(Boolean) : null,
+      doblada: r.doblada === true
     };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(x.fecha)) throw new Error('Elige el día.');
     if (!TURNOS.includes(x.turno)) throw new Error('Elige comida o cena.');
