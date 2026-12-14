@@ -386,6 +386,7 @@ function guardarRecuento(cred, payload) {
         t.set('Contado por', i, u.nombre);
       }
       if ('aPedir' in it) t.set('A pedir', i, aPedir);
+      else if (actual !== '') t.set('A pedir', i, '');   // recuento nuevo: vuelve la sugerencia automática (un «0» viejo no la tapa)
       const mn = num_(t.get('Stock mínimo', i)), id = num_(t.get('Stock ideal', i));
       let sugerido = '';
       if (actual !== '' && mn !== '' && id !== '') sugerido = actual <= mn ? Math.max(id - actual, 0) : 0;
@@ -442,6 +443,12 @@ function marcarPedidoHecho(cred, payload) {
         'Hecho por': u.nombre, 'Enviado por': payload.via || '', 'Recibido': 0, 'Estado': 'Pendiente' });
       t.set('A pedir', i, '');
       t.set('Último pedido', i, ahora);
+    });
+    // Las cantidades a mano de ese proveedor eran para este pedido: se borran todas, también los «0»
+    // (si no, un producto puesto a 0 una vez se quedaba sin sugerir para siempre)
+    Object.keys(t.filas).forEach(id => {
+      const i = t.filas[id];
+      if (norm_(t.get('Proveedor', i)) === norm_(payload.proveedor) && t.get('A pedir', i) !== '') t.set('A pedir', i, '');
     });
     t.guardar();
     anadirFilas_(HOJA.PEDIDOS, log);
